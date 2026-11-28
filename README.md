@@ -8,6 +8,8 @@ Project**, with an optional class leaderboard.
 - **Arena:** XP, levels, badges, daily quests and all-time/weekly/per-lecture
   leaderboards.
 - **Server:** zero-dependency Node + SQLite, default port **8085**.
+- **Hosted instance:** <https://roboticsleaderboard.oysteinmb.no> — the app and
+  the shared leaderboard.
 
 > The course handouts, lecture PDFs and the programming-assignment solutions
 > are not included in this repository. What is here is the trainer, its source
@@ -20,6 +22,11 @@ Project**, with an optional class leaderboard.
 
 ## Quick start
 
+**Hosted:** open <https://roboticsleaderboard.oysteinmb.no>. The app and the
+leaderboard API are served from the same host, so no setup is needed.
+
+**Local:** build and run your own copy:
+
 ```powershell
 # Build the single-file app
 python trainer/build.py
@@ -29,7 +36,7 @@ $env:ADMIN_KEY = "choose-a-long-secret"
 node server/server.js
 ```
 
-Open <http://localhost:8085>. On other devices, open
+Then open <http://localhost:8085>. On other devices, open
 `http://YOUR-MACHINE-IP:8085` and allow TCP port 8085 through the firewall.
 
 The trainer still works without the server. XP is queued locally and syncs when

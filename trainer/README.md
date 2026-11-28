@@ -39,9 +39,11 @@ does not verify that the XP was actually earned. It is an honor-system board.
 
 ### Joining
 
-If the app is served by the server, the API URL is detected automatically. If
-you open `Robotics.html` as a local file, enter the server URL in
-**Settings → Arena & leaderboard**, e.g. `http://192.168.1.20:8085`.
+If the app is served by the server, the API URL is detected automatically. That
+is the case for the hosted instance at
+<https://roboticsleaderboard.oysteinmb.no>. If you open `Robotics.html` as a
+local file, enter `https://roboticsleaderboard.oysteinmb.no` (or your own
+server URL) in **Settings → Arena & leaderboard**.
 
 ## Content
 
@@ -80,12 +82,12 @@ inlined. The study app needs no server, account or internet connection.
 
 ```json
 {
-  "apiBase": "http://192.168.1.20:8085"
+  "apiBase": "https://roboticsleaderboard.oysteinmb.no"
 }
 ```
 
-Leave it blank to use the page origin automatically, or override it in
-Settings. The default server port is **8085**.
+Leave it blank to use the page origin automatically (as the hosted instance
+does), or override it in Settings. The default server port is **8085**.
 
 ## Server
 
@@ -94,8 +96,9 @@ Settings. The default server port is **8085**.
 node server/server.js
 ```
 
-Then open <http://localhost:8085>. See `server/README.md` for the LAN setup,
-firewall rule, admin key, backup and troubleshooting.
+Then open <http://localhost:8085> — or the hosted instance at
+<https://roboticsleaderboard.oysteinmb.no>. See `server/README.md` for the LAN
+setup, firewall rule, admin key, backup and troubleshooting.
 
 ## Validate
 
