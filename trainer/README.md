@@ -10,7 +10,30 @@ It follows the same structure as the Cybernetics trainer:
 - **Quiz** — multiple-choice and calculation questions with explanations.
 - **Oral exam** — timed questions, model answers, rubrics and follow-ups.
 - **Reference** — full lecture notes, key takeaways, formulas and cheat sheets.
+- **3D Lab** — interactive KR6, UR3e, LBR Med and planar arms with screw axes,
+  velocity/force ellipsoids and statics demos.
 - **Progress** — weak spots, recent sessions, import/export and reset.
+
+## Math, saving and the 3D Lab
+
+- **Math:** content uses LaTeX delimiters (`\( … \)` / `\[ … \]`). KaTeX
+  0.16.11 and its auto-render extension are in `vendor/` (MIT) and are inlined
+  by the build. Data strings are single-quoted JS, so backslashes are doubled:
+  `'\\(T_{sb}\\)'`. Avoid `*` inside LaTeX — the study app turns `*…*` into
+  emphasis.
+- **Saving:** `localStorage['robotics_trainer_v1']` is the main store;
+  `robotics_trainer_v1_live` holds an unfinished session,
+  `robotics_trainer_v1_snapshots` keeps 14 daily snapshots, and IndexedDB
+  (`robotics-trainer`) holds a mirror plus an optional file handle. Old exports
+  still import.
+- **3D Lab:** `lab.js` is self-contained and exposes `window.LAB`; the app
+  mounts it for the `#lab` route.
+
+## Credits
+
+The original trainer is by **oysteinmb**. The math rewrite, backup system, 3D
+Lab, book references and many content/UI refinements came from
+**newdaynewslay**'s fork. See `../docs/merge/notes.md` for the merge details.
 
 ## Arena and gamification
 
@@ -74,9 +97,10 @@ Every official reading-list quiz question is represented in the quiz and/or oral
 python build.py
 ```
 
-This reads `styles.css`, `arena.css`, `data/*.js`, `scoring.js`, `gamify.js`,
-`config.json` and `app.js`, then writes `../Robotics.html` with everything
-inlined. The study app needs no server, account or internet connection.
+This reads `styles.css`, `arena.css`, `vendor/` (KaTeX), `data/*.js`,
+`scoring.js`, `gamify.js`, `lab.js`, `config.json` and `app.js`, then writes
+`../Robotics.html` with everything inlined. The study app needs no server,
+account or internet connection.
 
 `config.json` can set a default API base:
 

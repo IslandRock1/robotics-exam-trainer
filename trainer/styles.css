@@ -1,3 +1,4 @@
+
 /* ============================================================
    Robotics Exam Trainer — styles
    Offline, no external fonts or assets.
@@ -710,3 +711,83 @@ sub, sup { font-size: .72em; line-height: 0; }
   .ref-layout { grid-template-columns: 1fr; }
   a { color: #000; }
 }
+
+
+/* ---------- KaTeX integration ---------- */
+.math, .formula { font-family: inherit; }
+.math { font-style: normal; }
+.katex { font-size: 1.08em; color: inherit; }
+.formula .katex { font-size: 1.15em; }
+.formula, .fc-back, .fc-front, .model-answer, .explanation, .quiz-question, .oral-q, td { overflow-wrap: anywhere; }
+.katex-display, .formula { overflow-x: auto; overflow-y: hidden; }
+.formula .katex-html { white-space: normal; }
+.katex .mtable .arraycolsep { width: .4em; }
+
+/* buttons do not inherit text colour by default (Quick Start fix) */
+button { color: inherit; }
+.quick-action { color: var(--text); }
+
+/* settings inputs followed the browser's light style in dark mode */
+.field input:not([type="checkbox"]) { background: var(--bg-2); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: .6rem .7rem; font: inherit; min-width: 0; color-scheme: dark; }
+[data-theme="light"] .field input:not([type="checkbox"]) { color-scheme: light; }
+.field input:not([type="checkbox"]):focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-color: var(--accent); }
+
+
+/* top-bar icons: SVG so they have the same size on every OS */
+.btn-icon .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.btn-icon .ico-moon { display: none; }
+[data-theme="light"] .btn-icon .ico-sun { display: none; }
+[data-theme="light"] .btn-icon .ico-moon { display: block; }
+
+.bookref { margin: .8rem 0; border: 1px solid var(--border); border-radius: 10px; padding: .45rem .75rem; background: var(--surface-2, transparent); font-size: .88rem; text-align: left; }
+.bookref > summary { cursor: pointer; font-weight: 650; color: var(--muted); list-style-position: inside; }
+.bookref[open] > summary { margin-bottom: .5rem; }
+.bookref.compact { font-size: .8rem; margin: .5rem 0 0; }
+.bookref-item + .bookref-item { margin-top: .8rem; padding-top: .6rem; border-top: 1px dashed var(--border); }
+.bookref-look { margin-top: .25rem; }
+.bookref-note { margin-bottom: .6rem; padding: .4rem .6rem; border-left: 3px solid var(--warn, #d97706); border-radius: 4px; font-weight: 600; }
+.bookfig { margin: .6rem 0 0; }
+.bookfig img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: #fff; border-radius: 6px; padding: 6px; }
+.bookfig figcaption { font-size: .8rem; color: var(--muted); margin-top: .35rem; }
+.bookfig-credit { font-size: .74rem; opacity: .85; }
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 860px) { .lab-grid { grid-template-columns: 1fr; } }
+.lab-canvas-panel { padding: .6rem; }
+.lab-canvas-panel canvas { display: block; width: 100%; border-radius: 10px; background: var(--bg); touch-action: none; cursor: grab; }
+.lab-canvas-panel canvas:active { cursor: grabbing; }
+.lab-explain { margin-top: .7rem; font-size: .92rem; line-height: 1.55; }
+.lab-poses { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 .7rem; }
+.lab-slider { display: grid; grid-template-columns: 2.2em 1fr 3.4em; align-items: center; gap: .5rem; font-size: .85rem; font-weight: 700; margin: .15rem 0; }
+.lab-slider input { width: 100%; }
+.lab-slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.lab-toggles { margin: .8rem 0; display: grid; gap: .3rem; font-size: .88rem; }
+.lab-toggle { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.lab-toggle select, .lab-toggle input[type=number] { padding: .1rem .3rem; font-size: .85rem; }
+.lab-readout { padding: .6rem .3rem .2rem; font-size: .85rem; }
+.lab-ro-row { display: flex; justify-content: space-between; gap: .6rem; margin: .2rem 0; }
+.lab-ro-row span { color: var(--muted); }
+.lab-ro-sub { margin: .6rem 0 .2rem; color: var(--muted); }
+.lab-good { color: var(--good); } .lab-bad { color: var(--bad); } .lab-warn { color: var(--warn); }
+.lab-tries { margin: 0 0 .9rem; border-bottom: 1px solid var(--border); padding-bottom: .7rem; }
+@media (min-width: 861px) { .lab-canvas-panel { position: sticky; top: 76px; } }
+.lab-tries-head { font-weight: 700; font-size: .9rem; margin-bottom: .3rem; }
+.lab-tries ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.lab-tries li { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: start; font-size: .88rem; line-height: 1.45; padding: .35rem .45rem; border-radius: 8px; }
+.lab-tries li.done { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.lab-see { color: var(--muted); }
+.lab-bar { display: grid; grid-template-columns: 2em 1fr 6.5em; gap: .5rem; align-items: center; margin: .2rem 0; }
+.lab-bar strong { text-align: right; font-variant-numeric: tabular-nums; }
+.lab-bar-track { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.lab-bar-fill { height: 100%; border-radius: 4px; }
+.offline-steps { font-size: .9rem; margin: .8rem 0; padding-left: 1.3em; }
+.offline-steps li { margin: .3rem 0; }
+#oralAnswer { width: 100%; resize: vertical; min-height: 4.5rem; }
+
+/* save status */
+.save-status { font-size: .74rem; font-weight: 700; color: var(--good); border: 1px solid color-mix(in srgb, var(--good) 40%, transparent); border-radius: 999px; padding: .18rem .55rem; background: transparent; cursor: pointer; white-space: nowrap; }
+.save-status::before { content: "● "; }
+.save-status.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.save-list { list-style: none; padding: 0; margin: .4rem 0 0; font-size: .9rem; }
+.save-list li { display: flex; gap: .5rem; align-items: center; margin: .35rem 0; }
+@media (max-width: 640px) { .save-status { display: none; } }
+

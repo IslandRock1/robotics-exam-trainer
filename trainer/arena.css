@@ -288,6 +288,11 @@
   .brand > div:last-child { display: none; }
   .xp-pill .xp-num { display: none; }
 }
+/* Between the wrapped-nav breakpoint and 980px the eight tabs need the space
+   that the save indicator occupies. It returns once the nav wraps. */
+@media (min-width: 861px) and (max-width: 980px) {
+  .save-status { display: none; }
+}
 @media (max-width: 720px) {
   .xp-pill .xp-bar-mini { display: none; }
 }

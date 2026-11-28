@@ -59,42 +59,9 @@ Object.assign(window.QUIZ_OPTION_REWRITES, {
     ],
     answer: 0,
   },
-  'Q-L5-08': {
-    options: [
-      'It becomes very long in the lost-motion direction and very thin in the orthogonal direction.',
-      'It becomes very thin in the lost-motion direction and very long in the orthogonal direction.',
-      'It remains nearly spherical but rotates so that its axes align with the lost-motion direction.',
-      'It collapses uniformly in every direction while keeping the same axis ratio and orientation.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-09': {
-    options: [
-      'It becomes infinitely long in the lost-motion direction, giving infinite theoretical force resistance.',
-      'It becomes infinitely thin in the lost-motion direction, giving zero theoretical force resistance there.',
-      'It becomes infinitely long in the orthogonal direction, giving infinite theoretical force resistance.',
-      'It becomes zero-width in the orthogonal direction, giving no theoretical force resistance there.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-10': {
-    options: [
-      'It collapses in the lost direction and its volume goes to zero.',
-      'It expands in the lost direction and its volume goes to infinity.',
-      'It collapses in every direction and its volume goes to zero.',
-      'It stays unchanged in shape but its principal axes rotate by 90 degrees.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-11': {
-    options: [
-      'It becomes very thin in one direction and its condition number becomes large.',
-      'It becomes very round in one direction and its condition number approaches one.',
-      'It expands uniformly in all directions and its condition number stays constant.',
-      'It becomes very thin in one direction and its condition number approaches one.',
-    ],
-    answer: 0,
-  },
+  /* Q-L5-08 and Q-L5-10 are intentionally not rewritten: newdaynewslay
+     replaced those questions and their options with a clearer version.
+     Q-L5-09 and Q-L5-11 were merged into those two and no longer exist. */
   'Q-L5-12': {
     options: [
       'Kinematic/configuration singularities and representational/mathematical singularities.',
