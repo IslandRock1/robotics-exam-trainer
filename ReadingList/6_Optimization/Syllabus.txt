@@ -1,0 +1,35 @@
+Syllabus: Optimization
+Objectives
+The objective for this week is to learn about:
+
+What optimization is and what it can be used for.
+The derivative, gradient and Jacobian/Hessian, and how they relate to optimization.
+Least-squares estimation, Gradient descent, and Newton-Raphson.
+Analytical versus numerical optimization.
+Types optima and features of functions: hill, saddle, and bowl.
+Classifications of optima: global, local, weak and strong.
+The slope of a function and the directional derivative.
+Study material
+Read two chapters of Algorithms for Optimization. (emphasize the concepts not all the math):
+
+Chapter 1: Read the chapter intro then sections 1.1 through 1.5.
+Chapter 2: Read the chapter intro then sections 2.1 through 2.3.1.
+Read Section 2.6 Optimization of Skrede - 2025 - Engineering Foundations - Theoretical backgroundDownload Skrede - 2025 - Engineering Foundations - Theoretical background (available under Modules/Week 43).
+
+Case study
+Skim Section III.C "Linear motion and force guidance" in Skrede et al. - 2024 - Quantifying Passive Biomechanical Stability Using RobotsDownload Skrede et al. - 2024 - Quantifying Passive Biomechanical Stability Using Robots after you have read the chapters in Algorithms for Optimization.
+
+This is intended to demonstrate a) numerical approximation of the Jacobian in an unknown force-position function (landspace), and b) how this numerically approximated Jacobian is used to guide the robot end effector through root-finding.
+
+We will discuss this as a case-study in class. 
+
+Intended outcomes
+Understand what optimization is, and what it can be used for.
+Know the difference between root-finding and minimization, and maximization.
+Understand how the derivative, the gradient and Jacobian relate to change in different types of functions.
+Understand how the derivative, the gradient and Jacobian relate to the slope of a function.
+Know the conceptual difference between numerical and analytic optimization.
+Know what the Hessian matrix is.
+Know what hills, saddle and bowls are in relation to optima.
+Know what global, local, weak, and strong means in relation to an optimum.
+Understand Gradient descent and Newton-Raphson method for optimization.

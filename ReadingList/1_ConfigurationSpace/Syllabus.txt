@@ -1,0 +1,41 @@
+Syllabus: Configuration space
+Study material
+Read the chapter as described below.
+Watch the YouTube videos.
+Compile a list of questions or parts that are unclear to you: ask them during the class session.
+
+Read the following from Modern Robotics Chapter 1: Preview and Chapter 2: Configuration Space:
+
+Entire Chapter 1.
+Chapter 2 introduction.
+2.1 Degrees of Freedom of a Rigid Body.
+2.2 Degrees of Freedom of a Robot.
+2.3 Configuration Space: Topology and Representation.
+2.5 Task Space and Workspace.
+2.6 Summary.
+Do not read Section 2.4 Configuration and Velocity Constraints.
+
+Objectives
+Understand the concepts of the chapter (not applying the mathematics).
+
+Read the following section, with the aim to understand the concepts and not applying the mathematics:
+
+Become familiar with the book and online resources.
+Read Ch. 1: Preview to get an understanding of the scope of the course.
+We will cover (to varying degree) chapters 1, 2, 3, 4, 5, 6 and 9 in the autumn semester (with the occasional supplementary reading material relevant to the topic of the respective chapter).
+Understand the concept (or term) “degrees of freedom” (DOF) of a rigid body (Ch. 2.1).
+Learn about fundamental robot joints, constraints, singularities and open/closed chains. (Ch. 2.2).
+Become familiar with configuration space and constraints (Ch. 2.3).
+Learn about “task space” and “workspace” (Ch. 2.5).
+SKIP chapter Ch. 2.4 "Configuration and Velocity Constraints"
+
+Intended outcomes
+Familiarity with the book and its online resources.
+Understand the scope of the first semester.
+Understand the terms "degrees of freedom", "link" and "joint".
+Understand the term "Degrees of Freedom", and what it means for a) rigid bodies and b) robots.
+Know what the robot "configuration" is, and the concept of its "C-space".
+Understand the concept of the C-space topology (it's surface).
+Understand the concept of multiple representations (implicit or explicit) that express the same point on the topology/surface.
+Know the different type of robot joints.
+Understand Grübler's formula and what it is used for.

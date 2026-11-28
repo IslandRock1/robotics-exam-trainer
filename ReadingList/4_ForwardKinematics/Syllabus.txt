@@ -1,0 +1,28 @@
+Syllabus: Forward kinematics
+Study material
+Read the chapter as listed below. 
+Watch the YouTube videos.
+Compile a list of questions or parts that are unclear to you: ask them during the class session.
+
+Read the following from Modern Robotics Chapter 4: Forward kinematics
+
+Chapter 4 introduction.
+4.1 Product of Exponentials Formula.
+4.2 The Unified Robot Description Format (book says Universal -- URDF has been renamed to 'Unified ..')
+4.3 Summary.
+Objectives
+The objective for this week is to learn about:
+
+Kinematic models of serial chains.
+Reference frame and screw axis assignments in serial chains.
+The zero configuration, the home/zero position, and their role in kinematic modeling.
+Forward kinematics through homogeneous transformation matrices.
+Forward kinematics through Product of Exponentials.
+Base frame and body frame formulations.
+The structure of the Unified Robot Description Format (URDF).
+Intended outcome
+The ability to model a kinematic chain using homogeneous transformation matrices.
+The ability to model a kinematic chain using screw axes.
+The ability to calculate forward kinematics for a specific configuration using homogeneous transformation matrices.
+The ability to calculate forward kinematics for a specific configuration using Product of Exponentials (PoE).
+The ability to implement PoE using both the base frame formulation and the body frame formulation.

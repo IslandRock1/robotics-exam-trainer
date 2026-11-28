@@ -1,0 +1,14 @@
+{
+  "name": "robotics-arena-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency leaderboard server for the Robotics Exam Trainer",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test"
+  }
+}

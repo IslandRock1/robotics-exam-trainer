@@ -1,0 +1,37 @@
+Syllabus: Trajectory generation
+Objectives
+The objective for this week is to learn about:
+
+Joint space trajectories and trajectory generation.
+The difference between a trajectory and path.
+The nonlinear relationship between straight lines in joint space and task space.
+Point-to-point trajectories and trajectories with via-points.
+Time scaling straight-line paths using polynomials or other motion profiles (trapezoidal and S-curve).
+Understand the role of screws in trajectory generation.
+Study material
+Book
+Read the chapter from the book as listed below
+Watch the YouTube videos.
+Compile a list of questions or parts that are unclear for you (from the chapters listed for this week).
+Ask them during the class session.
+Read Modern Robotics chapter 9: Trajectory generation.
+
+Chapter 9.1
+Chapter 9.2
+Chapter 9.3
+We omit chapter 9.4.
+
+Supplementary book
+The following chapters and sections of Trajectory Planning for Automatic Machines and Robots complements Modern Robotics:
+
+Chapter 1 Trajectory Planning (for an introduction to the field and topics therein).
+Section 2.1 Polynomial Trajectories.
+Section 3.4 Trajectory with Double S Velocity Profile.
+Intended outcomes
+Know the difference between a path and trajectory, and the purpose of time-scaling.
+Understand the purpose of trajectory generators.
+Deeper understanding on polynomial trajectory generators, and how we model constraints on position, velocity and acceleration.
+Relate these constraints to physical parameters of the robot.
+Implement a polynomial trajectory generator.
+Scale and synchronize motion of each joint in the robot to reach the end position simultaneously.
+Know other types of trajectory generators, and their conceptual differences/similarities to polynomial generators.

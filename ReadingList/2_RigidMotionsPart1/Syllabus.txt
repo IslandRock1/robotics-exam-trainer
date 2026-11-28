@@ -1,0 +1,48 @@
+Syllabus: Rigid motions part 1 — rotations and orientations
+Study material
+Read the chapter as listed below. 
+(NB: You do not have to read the entire Chapter 3 this week, we will split it over two weeks).
+Watch the YouTube videos.
+Compile a list of questions or parts that are unclear to you: ask them during the class session.
+
+Read the following from Modern Robotics Chapter 3: Rigid-Body Motions
+
+Chapter 3 introduction.
+3.1 Rigid-Body Motions in the Plane.
+3.2 Rotations and Angular Velocities.
+Appendix B - Other Representations of Rotations,
+B.1 Euler Angles,
+B.2 Roll-Pitch-Yaw Angles,
+B.3 Unit Quaternions.
+Do not read Section 3.3 or beyond in Chapter 3, skip Appendix B.4.
+
+Open the following presets in the course project to explore the concepts of the book:
+
+Rotation: Euler angles (related to B.1).
+Rotation: exponential coordinates (related to 3.2).
+Mathematical background sections (for those with extra interest):
+
+3.2.3.1: it presents the foundations of mathematical tools we will use -- rather than THE tools we will use. 
+Objectives
+The objective for this week is to learn about:
+
+Reference frames (space/fixed frame + body frame) and the right-hand rule (Ch. 3 introduction).
+Planar rigid motions and the trigonometry behind vector rotations (Sec. 3.1).
+Rotation matrices, their structure, properties and use-cases (Sec. 3.2.1).
+Angular velocities, axis-angle pairs and the skew-symmetric representation of a vector (Sec. 3.2.2).
+Exponential coordinates of rotation -- the conversion between axis-angle pairs and rotation matrices (Sec. 3.2.3)
+Euler angles and roll-pitch-yaw (RPY) (App. B.1 and B.2).
+Unit quaternions (App. B.3).
+Intended outcomes
+Know the properties of a rotation matrix, as well as the meaning behind its row- and column vectors.
+Know the three use-cases of rotation matrices.
+Know the sub-script cancellation rules for rotation matrices and vectors.
+Understand how Euler angles and the RPY representations are related.
+The ability to create, in code, a skew-symmetric representation of a vector.
+The ability to implement the matrix exponential to construct a rotation matrix from an axis and angle.
+The ability to implement the algorithm for the matrix logarithm for rotations in code.
+The ability to use rotation matrices in code:
+Convert both ways between a rotation matrix and Euler angles.
+Construct a rotation matrix for rotations about the principal axes (x,y,z).
+Convert both ways between a rotation matrix and unit quaternion.
+Rotate a vector.

@@ -1,0 +1,33 @@
+Syllabus: Inverse kinematics
+Objectives
+The objective for this week is to learn about:
+
+Analytic and numerical inverse kinematics.
+Using numerical optimization methods to solve inverse kinematics. 
+Study material
+We cover Chapter 6 Inverse Kinematics with additional reading materials.
+
+Book
+Read the chapter from the book as listed below
+Watch the YouTube videos.
+Compile a list of questions or parts that are unclear for you (from the chapters listed for this week).
+Ask them during the class session.
+Read Modern Robotics chapter 6: Inverse kinematics.
+
+Note: You have covered analytic inverse kinematics in FAME for your project; do not spend too much effort on this section of Ch. 6.
+Note: The section on the Jacobian and 'pure' NR is repetition of last week's syllabus; again, read it if you must but otherwise don't spend too much effort on the pure optimization theory. Focus on understanding how optimization is used; how the problem (pose to configuration) is modeled as an optimization problem.
+
+Revisit sections 4.1.1, 4.1.3, 5.1.1, 5.1.2, and 5.1.4 as necessary.
+
+Research paper
+Read the Abstract and Introduction sections of the research paper Brandstötter et al. - 2014 - An Analytical Solution of the Inverse Kinematics Problem of Industrial Serial Manipulators with an Ortho-parallel Basis and a Spherical Wrist.pdfDownload Brandstötter et al. - 2014 - An Analytical Solution of the Inverse Kinematics Problem of Industrial Serial Manipulators with an Ortho-parallel Basis and a Spherical Wrist.pdf
+
+Read the rest of the paper too if you're interested; I do not expect you to be able to use this method in the assignment nor explain the equations during the exam. I want you to know a) that this method for analytic IK, and b) when it can be used.
+
+Supplements
+Revisit as necessary section 2.6 in Skrede - 2025 - Engineering Foundations - Theoretical background (available under Modules/Week 43).
+
+Intended outcomes
+Understand the difference between analytic inverse kinematics and numerical inverse kinematics.
+Know analytic IK method(s) for 6R manipulators, and when they can be used.
+Be able to implement a numerical solver for inverse kinematics using the body Jacobian.

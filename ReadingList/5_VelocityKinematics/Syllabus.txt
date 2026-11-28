@@ -1,0 +1,32 @@
+Syllabus: Velocity kinematics and statics
+Study material
+Read the chapter as listed below
+Watch the YouTube videos.
+Compile a list of questions or parts that are unclear to you: ask them during the class session.
+
+Read the following from Modern Robotics Chapter 5: Velocity kinematics and Statics.
+Chapter 5 introduction.
+5.1 Manipulator Jacobian.
+5.2 Statics of Open Chains.
+5.3 Singularity Analysis.
+5.4 Manipulability.
+5.5 Summary.
+Objectives
+The objective for this week is to learn about:
+Relating joint space velocity with task space velocity / twists.
+The Jacobian, the manipulator Jacobian and its two formulations: the space Jacobian and body Jacobian.
+Relating joint space velocities to task space velocities through the manipulator Jacobian.
+Manipulability and the manipulability ellipsoid (which directions can the robot move?).
+The force ellipsoid and its relation to the manipulability ellipsoid (which directions can the robot apply force?).
+Statics of open chains.
+Singularity analysis and manipulability (how close a configuration is to a singularity).
+Intended outcomes
+Understand how the Jacobian relates joint velocity to end-effector velocity or twists.
+Understand how the Jacobian relates joint torques to end-effector wrench.
+Understand the concept behind the force ellipsoid and manipulability ellipsoid.
+Know how to relate the body Jacobian and the space Jacobian.
+Understand why the manipulability ellipsoid area goes to zero at a singularity, while the force ellipsoid area goes to infinity.
+Know how the body Jacobian and joint velocities relate to the body twist.
+Understand how to identify a singular configuration using the Jacobian.
+Know how the manipulability ellipsoid can be used to identify a near-singular configuration.
+Know what happens with the manipulability ellipsoid at a singular configuration.

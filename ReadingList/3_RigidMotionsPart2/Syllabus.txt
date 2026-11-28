@@ -1,0 +1,36 @@
+Syllabus: Rigid motions part 2 — reference frames, translations and transformations
+Study material
+Read the chapter as listed below.
+Watch the YouTube videos.
+Compile a list of questions or parts that are unclear to you: ask them during the class session.
+
+Read the following from Modern Robotics Chapter 3: Rigid-Body Motions
+
+3.3 Rigid-Body Motions and Twists.
+3.5 Summary.
+Open the following presets in the course project to explore the concepts of the book:
+
+Reference frame: pose (Related to transformation matrices, lets you change the orientation and displacement of an object).
+Reference frames: perspectives (Related to transformation matrices, lets you change the pose of two objects relative to the world frame).
+Reference frames (Related to transformation matrices, generalization of the above preset for n objects).
+Screw motion: parameters (Related to screws, visualizes the parameters q, s and h).
+Objectives
+The objective for this week is to learn about:
+
+Homogeneous transformation matrices, their structure, properties and use-cases (Sec. 3.3.1).
+Twists, screw axes, and the adjoint representation of a transformation matrix (Sec. 3.3.2).
+Exponential coordinates of transformation matrices -- the conversion between screws/twists and transformation matrices (Sec. 3.3.3).
+Intended outcomes
+Know the properties of a homogeneous transformation matrix, as well as its structure.
+Know the three use-cases of homogeneous transformation matrices.
+Know the subscript cancellation rule for homogeneous transformation matrices, reference frames, and vectors.
+Know about Rodrigues' formula.
+Know the Chasles-Mozzi theorem.
+The ability to implement in code the matrix exponential to construct a homogeneous transformation matrix from a screw axis and angle.
+The ability to implement in code the algorithm for the matrix logarithm for rigid motions.
+The ability to use transformation matrices in code:
+Express the pose of a rigid body relative to a reference frame. 
+Transform a vector between reference frames. 
+The ability to implement the adjoint representation of a homogeneous transformation matrix.
+Understand the principle behind screw theory and how the screw axis, screw pitch, and angular velocity are related.
+Construct a screw axis from angle of rotation, pitch, and a point on the screw axis.
