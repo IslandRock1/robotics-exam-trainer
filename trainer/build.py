@@ -46,7 +46,7 @@ html = f"""<!DOCTYPE html>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand">
+    <div class="brand" data-action="nav" data-route="dashboard" role="link" tabindex="0" title="Go to the dashboard">
       <div class="brand-mark">R</div>
       <div>Robotics Trainer<small>AIS4104 · exam prep</small></div>
     </div>
@@ -55,9 +55,9 @@ html = f"""<!DOCTYPE html>
       <button class="tab" data-action="nav" data-route="arena">Arena</button>
       <button class="tab" data-action="nav" data-route="study">Study</button>
       <button class="tab" data-action="nav" data-route="quiz">Quiz</button>
-      <button class="tab" data-action="nav" data-route="oral">Oral exam</button>
+      <button class="tab" data-action="nav" data-route="oral">Mock oral</button>
       <button class="tab" data-action="nav" data-route="reference">Reference</button>
-      <button class="tab" data-action="nav" data-route="lab">3D Lab</button>
+      <button class="tab" data-action="nav" data-route="lab">Simulation Lab</button>
       <button class="tab" data-action="nav" data-route="progress">Progress</button>
     </nav>
     <div class="top-actions">
