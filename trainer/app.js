@@ -40,6 +40,19 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// Read a typed numeric answer: accepts decimals (comma or dot), fractions like 1/3,
+// and simple expressions such as 2/sqrt(3), pi/4, 0.5^2 or 3*0.25. Returns NaN if unreadable.
+function parseAnswer(raw) {
+  let t = String(raw || '').trim().toLowerCase();
+  if (!t) return NaN;
+  t = t.replace(/(\d),(\d)/g, '$1.$2').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+       .replace(/√\s*\(/g, 'sqrt(').replace(/√\s*([\d.]+)/g, 'sqrt($1)').replace(/π/g, 'pi').replace(/\^/g, '**');
+  if (!/^[\d.\s+\-*/()e]*$/.test(t.replace(/sqrt|pi/g, ''))) return NaN;
+  t = t.replace(/sqrt/g, 'Math.sqrt').replace(/pi/g, 'Math.PI');
+  try { const v = Function('"use strict";return (' + t + ');')(); return typeof v === 'number' ? v : NaN; }
+  catch (e) { return NaN; }
+}
+
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -245,9 +258,15 @@ function restoreLive() {
     }
     const qById = Object.fromEntries(DB.quiz.map(q => [q.id, q]));
     if (live.quiz && Array.isArray(live.quiz.questions)) {
-      // Older live saves stored only ids; current saves keep the prepared object.
-      const qs = live.quiz.questions.map(x => typeof x === 'string' ? qById[x] : x).filter(Boolean);
-      if (qs.length) { quiz = { ...live.quiz, questions: qs }; restored = restored || quiz.index < qs.length; }
+      // Older live saves stored only ids (plus option orders); current saves keep the prepared object.
+      const qs = live.quiz.questions.map((x, i) => { if (typeof x !== 'string') return x; const q = qById[x]; const ord = (live.quiz.orders || [])[i]; if (!q) return null; if (ord && q.type === 'mcq' && ord.length === q.options.length) return Object.assign({}, q, { options: ord.map(k => q.options[k]), answer: ord.indexOf(q.answer), order: ord }); return q; }).filter(Boolean);
+      if (qs.length) {
+        quiz = { ...live.quiz, questions: qs }; restored = restored || quiz.index < qs.length;
+        // rebuild per-question results from the answers list (older saves have none)
+        quiz.rec = quiz.rec || {};
+        (quiz.answers || []).forEach(a => { const i = qs.findIndex(q => q.id === a.id); if (i < 0 || (quiz.rec[i] && quiz.rec[i].checked) || i === quiz.index) return; const q = qs[i];
+          quiz.rec[i] = { selected: q.type === 'numeric' ? null : a.given, checked: true, correct: !!a.correct, raw: q.type === 'numeric' && a.given != null ? String(a.given) : '', seen: true }; });
+      }
     }
     const oById = Object.fromEntries(DB.oral.map(q => [q.id, q]));
     if (live.oral && Array.isArray(live.oral.questions)) {
@@ -329,8 +348,10 @@ async function writeBackupFile(json) {
     const perm = await fileHandle.queryPermission({ mode: 'readwrite' });
     if (perm !== 'granted') { saveState.fileNeedsPermission = true; return; }
     const w = await fileHandle.createWritable();
-    const data = JSON.parse(json);
-    try { data.tutor = tutorReport(); data.savedAt = new Date().toISOString(); } catch (e) {}
+    let data = JSON.parse(json);
+    let nowBlock = null; try { nowBlock = nowSnapshot(); } catch (e) {}
+    data = Object.assign({ now: nowBlock, savedAt: new Date().toISOString() }, data);   // 'now' first, so a tutor can read just that part
+    try { data.tutor = tutorReport(); } catch (e) {}
     await w.write(JSON.stringify(data, null, 2));
     await w.close();
     saveState.file = now();
@@ -338,6 +359,34 @@ async function writeBackupFile(json) {
   } catch (e) {
     saveState.error = 'Could not write the backup file: ' + (e && e.message ? e.message : e);
   }
+}
+
+// What is on screen right now, in plain text, for a tutor reading the auto-save file.
+// A tutor can print only this block, e.g.  python3 -c "import json;print(json.dumps(json.load(open(F))['now'],indent=1,ensure_ascii=False))"
+function nowSnapshot() {
+  const P = (x) => plainText(x == null ? '' : String(x));
+  const out = { at: new Date().toISOString(), screen: currentRoute };
+  const recent = (store.log || []).slice(-5).map(e => ({ kind: e.kind, id: e.id, result: e.kind === 'card' ? (GRADE_LABELS.card[e.grade] || e.grade) : e.kind === 'oral' ? (GRADE_LABELS.oral[e.grade] || e.grade) : (e.correct ? 'correct' : 'wrong') }));
+  if (currentRoute === 'study' && session && session.queue && session.index < session.queue.length) {
+    const c = cardById[session.queue[session.index]] || {};
+    Object.assign(out, { mode: 'flashcard', id: c.id, lecture: c.lecture, cardType: c.type, progress: (session.index + 1) + '/' + session.queue.length, answerShown: !!session.revealed,
+      prompt: P(c.front), modelAnswer: P(c.back != null ? c.back : c.answer), explanation: P(c.explanation), source: c.source || null });
+    if (c.type === 'numeric' && session.numericChecked) Object.assign(out, { myAnswer: session.numericGiven, correct: !!session.numericCorrect });
+  } else if (currentRoute === 'quiz' && quiz && quiz.index < quiz.questions.length) {
+    const q = quiz.questions[quiz.index], L = 'ABCDEFGH';
+    Object.assign(out, { mode: 'quiz', id: q.id, lecture: q.lecture, qType: q.type, progress: (quiz.index + 1) + '/' + quiz.questions.length, answered: !!quiz.checked, prompt: P(q.question) });
+    if (q.type === 'numeric') Object.assign(out, { correctValue: q.numeric ? q.numeric.value : null, unit: q.unit || null, myAnswer: quiz.checked ? (quiz.lastRaw || null) : null });
+    else Object.assign(out, { options: q.options.map((o, i) => L[i] + ': ' + P(o)), correctOption: L[q.answer], mySelection: quiz.selected != null ? L[quiz.selected] : null });
+    if (quiz.checked) Object.assign(out, { correct: !!quiz.lastCorrect, explanation: P(q.explanation) });
+  } else if (currentRoute === 'oral' && oral && oral.index < oral.questions.length) {
+    const q = oral.questions[oral.index];
+    Object.assign(out, { mode: 'mock oral', id: q.id, lecture: q.lecture, topic: q.topic, progress: (oral.index + 1) + '/' + oral.questions.length, answerShown: !!oral.revealed,
+      prompt: P(q.question), myAnswer: oral.answer || null, modelAnswer: P(q.modelAnswer), rubric: (q.rubric || []).map(P), followups: (q.followups || []).map(f => P(typeof f === 'string' ? f : (f.q || f.question || JSON.stringify(f)))) });
+  } else if (currentRoute === 'lab' && window.LAB && window.LAB._state) {
+    const st = window.LAB._state() || {}; out.mode = 'Simulation Lab'; out.lab = { robot: st.robot, scene: st.scene, thetaDeg: (st.th || {})[st.robot] || null };
+  } else out.mode = 'none (not in a session)';
+  out.recent = recent;
+  return out;
 }
 
 async function chooseBackupFile() {
@@ -466,11 +515,11 @@ function savingPanelHtml() {
     : fileHandle
       ? (saveState.fileNeedsPermission
         ? `<div class="row"><span class="badge warn">Paused</span><span>${esc(saveState.fileName)}</span><button class="btn btn-sm btn-primary" data-action="file-resume">Resume</button></div><span class="hint">The browser asks for permission again after a restart.</span>`
-        : `<div class="row"><span class="badge good">On</span><span>${esc(saveState.fileName)}</span><span class="hint">last written ${fmtClock(saveState.file)}</span></div>`)
-      : '<span class="hint">Pick a file and every answer is written to it, including the study log and a tutor summary. Save it in <strong>Documents › NTNU › MSMECAUT - Master › AIS4104</strong> so Claude can read your latest results without an export. If browser data is ever cleared, import that file.</span>';
+        : `<div class="row"><span class="badge good">On</span><span>${esc(saveState.fileName)}</span><span class="hint">last written ${fmtClock(saveState.file)}</span></div><span class="hint">Claude can see the card you are on from this file (About › Claude help).</span>`)
+      : '<span class="hint">Pick a file and every answer is written to it, including the study log and a tutor summary. Save it in <strong>Documents › NTNU › MSMECAUT - Master › AIS4104</strong> so Claude can read your latest results without an export. It also notes which card you are on, so a Claude thread can help with it without a screenshot (see About › Claude help). If browser data is ever cleared, import that file.</span>';
   return `<section class="panel">
     <h2>Saving &amp; backups</h2>
-    <p class="muted" style="font-size:.9rem">Progress is saved automatically after every card, quiz answer and mock-oral grade, and an unfinished session resumes where you left off if the window is closed.</p>
+    <p class="muted" style="font-size:.9rem">Progress is saved automatically after every card, quiz answer and mock oral exam grade, and an unfinished session resumes where you left off if the window is closed.</p>
     <ul class="save-list">
       <li><span class="badge ${saveState.ok ? 'good' : 'bad'}">${saveState.ok ? 'On' : 'Blocked'}</span> Browser storage · last save ${fmtClock(saveState.last || storeStamp(store))}</li>
       <li><span class="badge ${saveState.idb ? 'good' : 'warn'}">${saveState.idb ? 'On' : '…'}</span> Second copy in IndexedDB${saveState.persisted ? ' · marked persistent' : ''}</li>
@@ -687,6 +736,7 @@ function renderMath(root) {
 function afterRender(route) {
   renderMath($('#view'));
   saveLive();
+  if (fileHandle && route !== 'lab') scheduleMirror(JSON.stringify(store));   // keep the auto-save file's 'now' block current
   updateSaveIndicator();
   if (route === 'oral') startOralTimer();
   if (window.Gamify) Gamify.onRoute(route);
@@ -748,7 +798,7 @@ const PLAN = [
   { label: 'Days 8–9', task: 'Inverse kinematics', sub: 'L7 analytic IK and numerical IK', lectures: ['L7'] },
   { label: 'Days 10–11', task: 'Trajectory generation', sub: 'L8 paths, time scaling and via points', lectures: ['L8'] },
   { label: 'Days 12–13', task: 'Mixed review + quizzes', sub: 'Official reading-list questions, weak spots, calculations', lectures: [] },
-  { label: 'Final 2 days', task: 'Mock orals only', sub: 'Explain every key idea aloud', lectures: [] },
+  { label: 'Final 2 days', task: 'Mock oral exams only', sub: 'Explain every key idea aloud', lectures: [] },
 ];
 
 function viewDashboard() {
@@ -818,7 +868,7 @@ function viewDashboard() {
             return `<div class="plan-day ${done ? 'done' : ''}">
               <div class="pd-num">${esc(p.label)}</div>
               <div><div class="pd-task">${esc(p.task)}</div><div class="pd-sub">${esc(p.sub)}</div></div>
-              ${p.lectures.length ? `<button class="btn btn-sm" data-action="plan-study" data-lectures="${p.lectures.join(',')}">${done ? 'Review' : 'Study'}</button>` : `<button class="btn btn-sm" data-action="nav" data-route="oral">Oral</button>`}
+              ${p.lectures.length ? `<button class="btn btn-sm" data-action="plan-study" data-lectures="${p.lectures.join(',')}">${done ? 'Review' : 'Study'}</button>` : `<button class="btn btn-sm" data-action="nav" data-route="oral">Mock oral exam</button>`}
             </div>`;
           }).join('')}
         </section>
@@ -830,7 +880,7 @@ function viewDashboard() {
           <div class="quick-actions">
             <button class="quick-action" data-action="start-study"><span class="qa-ico">🃏</span><span class="qa-title">Flashcards</span><span class="qa-sub">Spaced repetition</span></button>
             <button class="quick-action" data-action="nav" data-route="quiz"><span class="qa-ico">✅</span><span class="qa-title">Quiz</span><span class="qa-sub">MCQ + calculations</span></button>
-            <button class="quick-action" data-action="nav" data-route="oral"><span class="qa-ico">🎤</span><span class="qa-title">Oral exam</span><span class="qa-sub">Timed Q&amp;A</span></button>
+            <button class="quick-action" data-action="nav" data-route="oral"><span class="qa-ico">🎤</span><span class="qa-title">Mock oral exam</span><span class="qa-sub">Timed Q&amp;A</span></button>
             <button class="quick-action" data-action="nav" data-route="reference"><span class="qa-ico">📚</span><span class="qa-title">Reference</span><span class="qa-sub">Notes + formulas</span></button>
           </div>
         </section>
@@ -839,7 +889,7 @@ function viewDashboard() {
           <div class="panel-head"><h2>Today's focus</h2></div>
           <p style="font-size:1.02rem;font-weight:700;margin-bottom:.25rem">${esc(nextPlan.task)}</p>
           <p class="muted" style="font-size:.88rem">${esc(nextPlan.sub)}</p>
-          ${nextPlan.lectures.length ? `<button class="btn btn-primary btn-block" data-action="plan-study" data-lectures="${nextPlan.lectures.join(',')}">Study this block</button>` : `<button class="btn btn-primary btn-block" data-action="nav" data-route="oral">Start a mock oral</button>`}
+          ${nextPlan.lectures.length ? `<button class="btn btn-primary btn-block" data-action="plan-study" data-lectures="${nextPlan.lectures.join(',')}">Study this block</button>` : `<button class="btn btn-primary btn-block" data-action="nav" data-route="oral">Start a mock oral exam</button>`}
         </section>
 
         <section class="panel">
@@ -891,8 +941,11 @@ function viewStudy() {
   if (!session) return studySetupView();
   if (session.index >= session.queue.length) return sessionSummaryView();
 
-  const card = cardById[session.queue[session.index]];
-  if (!card) { session.index++; return viewStudy(); }
+  const hist = Array.isArray(session.history) ? session.history : [];
+  const vb = Math.min(session.viewBack || 0, hist.length), he = vb ? hist[hist.length - vb] : null;
+  const card = he ? cardById[he.id] : cardById[session.queue[session.index]];
+  if (!card) { if (he) { session.viewBack = 0; return viewStudy(); } session.index++; return viewStudy(); }
+  const V = he ? { revealed: true, numericChecked: he.numericChecked, numericCorrect: he.numericCorrect } : session;
   const lec = lectureById[card.lecture];
   const pct = Math.round(100 * session.index / session.queue.length);
 
@@ -900,10 +953,10 @@ function viewStudy() {
   let body = '';
   let actions = '';
 
-  if (!session.revealed) {
+  if (!V.revealed) {
     if (card.type === 'numeric') {
       body = `<div class="numeric-box">
-        <input id="numericAnswer" type="text" inputmode="decimal" placeholder="Your answer" autocomplete="off">
+        <input id="numericAnswer" type="text" inputmode="text" placeholder="e.g. 0.33, 1/3 or sqrt(2)/2" autocomplete="off">
         ${card.unit ? `<span class="badge">${esc(card.unit)}</span>` : ''}
         <button class="btn btn-primary" data-action="check-numeric">Check</button>
       </div>`;
@@ -912,27 +965,30 @@ function viewStudy() {
       actions = `<div class="fc-actions"><button class="btn btn-primary btn-lg" data-action="reveal">${card.type === 'explain' ? 'Reveal model answer' : 'Show answer'}</button></div>`;
     }
   } else {
-    if (card.type === 'numeric' && session.numericChecked) {
-      body += `<div class="feedback ${session.numericCorrect ? 'ok' : 'no'}">${session.numericCorrect ? 'Correct.' : 'Not quite.'} Correct answer: <strong>${esc(String(card.answer))}${card.unit ? ' ' + esc(card.unit) : ''}</strong></div>`;
+    if (card.type === 'numeric' && V.numericChecked) {
+      body += `<div class="feedback ${V.numericCorrect ? 'ok' : 'no'}">${V.numericCorrect ? 'Correct.' : 'Not quite.'} Correct answer: <strong>${esc(String(card.answer))}${card.unit ? ' ' + esc(card.unit) : ''}</strong></div>`;
     }
     body += `<div class="fc-back">${card.back || ''}${card.solution ? `<div class="formula left" style="margin-top:.7rem">${card.solution}</div>` : ''}</div>`;
     if (card.type === 'explain' && Array.isArray(card.rubric) && card.rubric.length) {
       body += `<div style="margin-top:.9rem"><div class="tiny muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem">Did you say…</div><ul class="rubric">${card.rubric.map((r, i) => `<li><input type="checkbox" id="rub-${i}"><label for="rub-${i}">${r}</label></li>`).join('')}</ul></div>`;
     }
     if (card.explanation) body += `<div class="explanation"><strong>Why:</strong> ${card.explanation}</div>`;
-    actions = `<div class="fc-actions"><div class="grade-row">
-      <button class="grade-btn g0" data-action="grade" data-grade="0">Again<small>${previewLabel(card.id, 0)}</small></button>
-      <button class="grade-btn g1" data-action="grade" data-grade="1">Hard<small>${previewLabel(card.id, 1)}</small></button>
-      <button class="grade-btn g2" data-action="grade" data-grade="2">Good<small>${previewLabel(card.id, 2)}</small></button>
-      <button class="grade-btn g3" data-action="grade" data-grade="3">Easy<small>${previewLabel(card.id, 3)}</small></button>
+    body = `<div class="fc-answer ${session.blurred ? 'is-blurred' : ''}"><div class="fc-answer-inner" ${session.blurred ? 'aria-hidden="true"' : ''}>${body}</div>${session.blurred ? '<button class="btn btn-sm fc-unblur" data-action="toggle-blur">👁 Click to unblur</button>' : ''}</div>`;
+    actions = `<div class="fc-actions"><div class="fc-blurbar"><span>${session.blurred ? 'Practising from memory: answer blurred' : 'Want to say it again from memory?'}</span><button class="btn btn-sm ${session.blurred ? 'btn-primary' : 'btn-ghost'}" data-action="toggle-blur" title="Keyboard: B">${session.blurred ? 'Unblur answer' : 'Blur answer'} <kbd>B</kbd></button></div><div class="grade-row">
+      <button class="grade-btn g0 ${he && he.grade === 0 ? 'chosen' : ''}" data-action="grade" data-grade="0">Again<small>${he && he.grade === 0 ? '✓ your grade' : previewLabel(card.id, 0)}</small></button>
+      <button class="grade-btn g1 ${he && he.grade === 1 ? 'chosen' : ''}" data-action="grade" data-grade="1">Hard<small>${he && he.grade === 1 ? '✓ your grade' : previewLabel(card.id, 1)}</small></button>
+      <button class="grade-btn g2 ${he && he.grade === 2 ? 'chosen' : ''}" data-action="grade" data-grade="2">Good<small>${he && he.grade === 2 ? '✓ your grade' : previewLabel(card.id, 2)}</small></button>
+      <button class="grade-btn g3 ${he && he.grade === 3 ? 'chosen' : ''}" data-action="grade" data-grade="3">Easy<small>${he && he.grade === 3 ? '✓ your grade' : previewLabel(card.id, 3)}</small></button>
     </div></div>`;
   }
 
   return `<div class="study-shell">
     <div class="study-top">
-      <button class="btn btn-sm btn-ghost" data-action="end-session">← End</button>
+      <button class="btn btn-sm btn-ghost" data-action="end-session">✕ End</button>
+      <button class="btn btn-sm btn-ghost" data-action="prev-card" ${vb < hist.length ? '' : 'disabled'} title="Look at the previous card (keyboard ←)">← Previous</button>
+      ${vb ? `<button class="btn btn-sm btn-primary" data-action="next-card" title="Back towards your current card (keyboard →)">Next →</button>` : ''}
       <div class="study-progress"><div class="progress"><span style="width:${pct}%"></span></div></div>
-      <span class="badge">${session.index + 1} / ${session.queue.length}</span>
+      <span class="badge">${vb ? `${session.index - vb + 1} / ${session.queue.length} · looking back` : `${session.index + 1} / ${session.queue.length}`}</span>
     </div>
     <div class="flashcard">
       <div class="fc-meta">
@@ -946,7 +1002,7 @@ function viewStudy() {
       ${body}
       ${actions}
     </div>
-    <p class="hint center" style="margin-top:.8rem">${session.relearned.has(card.id) ? 'Relearning — this card will return once more.' : 'Answer out loud before revealing. That is what the oral exam asks for.'}</p>
+    <p class="hint center" style="margin-top:.8rem">${he ? `Looking back: you graded this card <strong>${GRADE_LABELS.card[he.grade]}</strong>. Press another grade to change it, or Next → to go on.` : session.relearned.has(card.id) ? 'Relearning — this card will return once more.' : 'Answer out loud before revealing. That is what the oral exam asks for.'}</p>
   </div>`;
 }
 
@@ -968,12 +1024,48 @@ function sessionSummaryView() {
         <div class="stat accent"><div class="k">${store.stats.streak.current || 0}</div><div class="l">Day streak</div></div>
       </div>
       <div class="row" style="justify-content:center">
-        <button class="btn btn-primary" data-action="new-session">New session</button>
+        <button class="btn btn-primary" data-action="new-session">Finish session</button>
         <button class="btn" data-action="nav" data-route="dashboard">Dashboard</button>
-        <button class="btn" data-action="nav" data-route="oral">Mock oral</button>
+        <button class="btn" data-action="nav" data-route="oral">Mock oral exam</button>
       </div>
     </div>
   </div>`;
+}
+
+function prevCard() {
+  if (!session || !Array.isArray(session.history)) return;
+  const vb = session.viewBack || 0; if (vb >= session.history.length) return;
+  session.viewBack = vb + 1; session.blurred = false; render();
+}
+function nextCard() {
+  if (!session || !session.viewBack) return;
+  session.viewBack--; session.blurred = false; render();
+}
+// change the grade of a card you looked back at; only that card's schedule is recomputed
+function regrade(grade) {
+  const H = session.history, k = H.length - session.viewBack, he = H[k]; if (!he) return;
+  if (he.grade === grade) { nextCard(); return; }
+  const old = he.grade; he.grade = grade;
+  if ((grade > 0) !== (old > 0)) store.stats.correct += grade > 0 ? 1 : -1;
+  if (he.resIdx != null && he.resIdx < session.results.length) session.results[he.resIdx] = grade;
+  if (he.logEntry) { he.logEntry.grade = grade; he.logEntry.label = GRADE_LABELS.card[grade]; he.logEntry.regradedFrom = old; }
+  // replay this card's grades from this point on
+  let st0 = he.srs ? { ...he.srs } : { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 };
+  for (let i = k; i < H.length; i++) if (H[i].id === he.id) { H[i].srs = i === k ? he.srs : { ...st0 }; st0 = computeNext(st0, H[i].grade); }
+  store.srs[he.id] = st0;
+  // the extra in-session repeat follows the Again grade
+  const later = () => session.queue.lastIndexOf(he.id) >= session.index;
+  if (old === 0 && he.relearn && later()) { session.queue.splice(session.queue.lastIndexOf(he.id), 1); session.relearned.delete(he.id); he.relearn = false; }
+  else if (grade === 0 && !session.relearned.has(he.id)) { session.relearned.add(he.id); session.queue.push(he.id); he.relearn = true; }
+  save();
+  toast(`Changed to ${GRADE_LABELS.card[grade]}.`);
+  nextCard();
+}
+
+function toggleBlur() {
+  if (!session || !(session.revealed || session.viewBack)) return;
+  session.blurred = !session.blurred;
+  render();
 }
 
 function revealCard() {
@@ -986,8 +1078,9 @@ function checkNumeric() {
   if (!session) return;
   const card = cardById[session.queue[session.index]];
   const inp = $('#numericAnswer');
-  const raw = inp ? inp.value.replace(',', '.').trim() : '';
-  const val = parseFloat(raw);
+  const raw = inp ? inp.value.trim() : '';
+  const val = parseAnswer(raw);
+  if (raw && !Number.isFinite(val)) { toast('Could not read that answer. Use a number, a fraction like 1/3, or e.g. sqrt(2)/2.'); return; }
   const tol = card.tolerance != null ? card.tolerance : Math.max(Math.abs(card.answer) * 0.01, 1e-9);
   session.numericChecked = true;
   session.numericCorrect = Number.isFinite(val) && Math.abs(val - card.answer) <= tol;
@@ -998,6 +1091,7 @@ function checkNumeric() {
 
 function doGrade(grade) {
   if (!session) return;
+  if (session.viewBack) { regrade(grade); return; }
   const id = session.queue[session.index];
   const card = cardById[id] || {};
   const rub = $$('input[id^="rub-"]');
@@ -1011,7 +1105,12 @@ function doGrade(grade) {
   };
   if (card.type === 'numeric' && session.numericChecked) { entry.answer = session.numericGiven; entry.correct = !!session.numericCorrect; }
   if (rub.length) { entry.rubricTicked = rub.map((x, i) => x.checked ? i : -1).filter(i => i >= 0); entry.rubricTotal = rub.length; }
+  if (!Array.isArray(session.history)) session.history = [];
+  session.history.push({ id, grade, resIdx: session.results.length,
+    relearn: grade === 0 && !session.relearned.has(id), numericChecked: !!session.numericChecked, numericCorrect: session.numericCorrect, numericGiven: session.numericGiven });
+  if (session.history.length > 100) session.history.shift();
   logEvent(entry);
+  session.history[session.history.length - 1].logEntry = store.log[store.log.length - 1];
   gradeCard(id, grade);
   session.results.push(grade);
   if (grade === 0 && !session.relearned.has(id)) {
@@ -1020,6 +1119,7 @@ function doGrade(grade) {
   }
   session.index++;
   session.revealed = false;
+  session.blurred = false;
   session.numericChecked = false;
   session.numericCorrect = null;
   session.cardStart = now();
@@ -1029,7 +1129,7 @@ function doGrade(grade) {
 /* ---------------- quiz ---------------- */
 
 let quiz = null;
-let quizSetup = { lectures: null, count: 10, type: 'mixed' };
+let quizSetup = { lectures: null, count: 10, type: 'mixed', order: 'random' };
 
 function viewQuiz() {
   if (!quiz) return quizSetupView();
@@ -1057,18 +1157,24 @@ function quizSetupView() {
           </select>
         </div>
       </div>
+      <div class="field" style="margin:.2rem 0 .6rem"><label class="row" style="gap:.5rem;font-weight:600"><input type="checkbox" id="quizTheme" ${quizSetup.order === 'theme' ? 'checked' : ''}> Theme by theme (L1 → L8) instead of random order</label></div>
       <p class="hint" style="margin-bottom:1rem">${pool.length} questions available in this selection. Multiple-choice options are shuffled, and calculation questions draw a random numeric variant.</p>
       <button class="btn btn-primary btn-lg btn-block" data-action="start-quiz" ${pool.length ? '' : 'disabled'}>Start quiz</button>
     </section>
   </div>`;
 }
 
+// Present MCQ options in random order so the answer position gives nothing away.
+// order[i] = original index of the option shown at position i; logs keep original indices.
+function shuffleOptions(q) {
+  if (q.type !== 'mcq' || !Array.isArray(q.options)) return q;
+  const order = shuffle(q.options.map((_, i) => i));
+  return Object.assign({}, q, { options: order.map(i => q.options[i]), answer: order.indexOf(q.answer), order });
+}
+
+// Shuffle MCQ options; give calculation questions a random numeric variant when available.
 function prepareQuizQuestion(q) {
-  if (q.type === 'mcq') {
-    const pairs = q.options.map((text, i) => ({ text, correct: i === q.answer }));
-    const shuffled = shuffle(pairs);
-    return { ...q, options: shuffled.map(p => p.text), answer: shuffled.findIndex(p => p.correct) };
-  }
+  if (q.type === 'mcq') return shuffleOptions(q);
   if (q.type === 'numeric' && window.NUMERIC_VARIANTS && Array.isArray(window.NUMERIC_VARIANTS[q.id]) && window.NUMERIC_VARIANTS[q.id].length) {
     const variants = window.NUMERIC_VARIANTS[q.id];
     const v = variants[Math.floor(Math.random() * variants.length)];
@@ -1080,10 +1186,11 @@ function prepareQuizQuestion(q) {
 function startQuiz() {
   const sel = quizSetup.lectures;
   const pool = DB.quiz.filter(q => (!sel || !sel.length || sel.includes(q.lecture)) && (quizSetup.type === 'mixed' || q.type === quizSetup.type));
-  const qs = shuffle(pool).slice(0, quizSetup.count).map(prepareQuizQuestion);
+  let qs = shuffle(pool).slice(0, quizSetup.count).map(prepareQuizQuestion);
+  if (quizSetup.order === 'theme') { const li = (q) => { const k = (window.LECTURES || []).findIndex(l => l.id === q.lecture); return k < 0 ? 99 : k; }, ix = (q) => DB.quiz.findIndex(d => d.id === q.id); qs = qs.slice().sort((a, b) => li(a) - li(b) || ix(a) - ix(b)); }
   if (!qs.length) { toast('No questions in that selection.'); return; }
   quiz = { questions: qs, index: 0, selected: null, checked: false, answers: [], started: now(), recorded: false, qStart: now() };
-  quiz.sid = beginSessionRecord('quiz', { lectures: sel && sel.length ? sel : null, settings: { count: quizSetup.count, type: quizSetup.type }, planned: qs.length });
+  quiz.sid = beginSessionRecord('quiz', { lectures: sel && sel.length ? sel : null, settings: { count: quizSetup.count, type: quizSetup.type, order: quizSetup.order }, planned: qs.length });
   navigate('quiz');
 }
 
@@ -1093,7 +1200,9 @@ function quizQuestionView() {
   let body = '';
   if (q.type === 'numeric') {
     body = `<div class="numeric-box">
-      <input id="quizNumeric" type="text" inputmode="decimal" placeholder="Your answer" autocomplete="off" ${quiz.checked ? 'disabled' : ''}>
+      ${quiz.checked
+        ? `<input id="quizNumeric" type="text" class="locked ${quiz.lastCorrect ? 'ok' : 'no'}" value="${esc(quiz.lastRaw || '')}" disabled aria-label="Your answer (locked)"><span class="lock-note">🔒 Answer locked</span>`
+        : `<input id="quizNumeric" type="text" inputmode="text" placeholder="e.g. 0.33, 1/3 or sqrt(2)/2" autocomplete="off" value="${esc(quiz.lastRaw || '')}">`}
       ${(q.numeric && q.numeric.unit) || q.unit ? `<span class="badge">${esc((q.numeric && q.numeric.unit) || q.unit)}</span>` : ''}
       ${quiz.checked ? '' : '<button class="btn btn-primary" data-action="quiz-submit">Submit</button>'}
     </div>`;
@@ -1107,18 +1216,27 @@ function quizQuestionView() {
       return `<button type="button" class="${cls}" data-action="quiz-select" data-index="${i}" ${quiz.checked ? 'disabled' : ''}><span class="qo-key">${'ABCDEFGH'[i]}</span><span class="qo-text">${o}</span></button>`;
     }).join('')}</div>`;
   }
-  const actions = quiz.checked
-    ? `<div class="row" style="margin-top:1rem"><button class="btn btn-primary" data-action="quiz-next">${quiz.index + 1 >= quiz.questions.length ? 'See results' : 'Next question'}</button></div>`
-    : (q.type === 'numeric' ? '' : `<div class="row" style="margin-top:1rem"><button class="btn btn-primary" data-action="quiz-submit" ${quiz.selected === null ? 'disabled' : ''}>Submit</button></div>`);
+  const allDone = quizAllAnswered();
+  const onlyOpen = !quiz.checked && quiz.questions.every((_, i) => i === quiz.index || quizAnswered(i));
+  const nextLabel = quiz.checked ? (allDone ? 'See results' : 'Next question') : 'Skip for now ›';
+  const showNext = !onlyOpen;
+  const main = quiz.checked ? '' : (q.type === 'numeric' ? '' : `<button class="btn btn-primary" data-action="quiz-submit" ${quiz.selected === null ? 'disabled' : ''}>Submit</button>`);
+  const actions = `<div class="quiz-nav-row">${quiz.index > 0 ? '<button class="btn btn-ghost" data-action="quiz-prev">‹ Previous</button>' : '<span></span>'}<span class="row">${main}${showNext ? `<button class="btn ${quiz.checked ? 'btn-primary' : 'btn-ghost'}" data-action="quiz-next">${nextLabel}</button>` : ''}</span></div>`;
+  const segs = quiz.questions.map((qq, i) => {
+    const r = i === quiz.index ? { checked: quiz.checked, correct: quiz.lastCorrect, seen: true } : ((quiz.rec && quiz.rec[i]) || {});
+    const st = r.checked ? (r.correct ? 'ok' : 'no') : (r.seen ? 'seen' : '');
+    const label = 'Question ' + (i + 1) + (r.checked ? (r.correct ? ', correct' : ', wrong') : (r.seen ? ', skipped' : ''));
+    return `<button type="button" class="qseg ${st} ${i === quiz.index ? 'cur' : ''}" data-action="quiz-go" data-index="${i}" title="${label}" aria-label="${label}"></button>`;
+  }).join('');
 
   return `<div class="quiz-shell">
-    <div class="study-top"><button class="btn btn-sm btn-ghost" data-action="quit-quiz">← End</button><div class="study-progress"><div class="progress"><span style="width:${pct}%"></span></div></div><span class="badge">${quiz.index + 1} / ${quiz.questions.length}</span></div>
+    <div class="study-top"><button class="btn btn-sm btn-ghost" data-action="quit-quiz">✕ End</button><div class="qnav">${segs}</div><span class="badge">${quiz.index + 1} / ${quiz.questions.length}</span></div>
     <div class="panel pad-lg">
       <div class="fc-meta"><span class="badge accent">${esc(q.lecture)}</span><span class="badge">${q.type === 'numeric' ? 'Calculation' : 'Multiple choice'}</span>${sourceTag(q)}</div>
       <div class="quiz-question">${q.question}</div>
       ${bookBox(q)}
       ${body}
-      ${quiz.checked ? `<div class="explanation"><strong>${quiz.lastCorrect ? 'Correct.' : 'Not quite.'}</strong> ${q.explanation || ''}</div>` : ''}
+      ${quiz.checked ? `<div class="explanation"><strong>${quiz.lastCorrect ? 'Correct.' : 'Not quite.'}</strong> ${q.type === 'numeric' && quiz.lastRaw ? `You entered <code>${esc(quiz.lastRaw)}</code> = ${esc(String(+parseAnswer(quiz.lastRaw).toPrecision(4)))}. ` : ''}${q.explanation || ''}</div>` : ''}
       ${actions}
     </div>
   </div>`;
@@ -1131,8 +1249,10 @@ function submitQuiz() {
   let given = null;
   if (q.type === 'numeric') {
     const inp = $('#quizNumeric');
-    const raw = inp ? inp.value.replace(',', '.').trim() : '';
-    given = parseFloat(raw);
+    const raw = inp ? inp.value.trim() : '';
+    given = parseAnswer(raw);
+    if (raw && !Number.isFinite(given)) { toast('Could not read that answer. Use a number, a fraction like 1/3, or e.g. sqrt(2)/2.'); return; }
+    quiz.lastRaw = raw;
     const tol = q.numeric && q.numeric.tolerance != null ? q.numeric.tolerance : Math.max(Math.abs(q.numeric ? q.numeric.value : 0) * 0.01, 1e-9);
     const target = q.numeric ? q.numeric.value : NaN;
     correct = Number.isFinite(given) && Math.abs(given - target) <= tol;
@@ -1146,21 +1266,42 @@ function submitQuiz() {
   if (window.Gamify) Gamify.onQuizAnswer(q, correct);
   logEvent({
     kind: 'quiz', sid: quiz.sid || null, id: q.id, lecture: q.lecture, type: q.type,
-    chosen: q.type === 'numeric' ? (Number.isFinite(given) ? given : null) : given,
-    answer: q.type === 'numeric' ? (q.numeric ? q.numeric.value : null) : q.answer,
+    chosen: q.type === 'numeric' ? (Number.isFinite(given) ? given : null) : (q.order && given != null ? q.order[given] : given),
+    answer: q.type === 'numeric' ? (q.numeric ? q.numeric.value : null) : (q.order ? q.order[q.answer] : q.answer),
+    typed: q.type === 'numeric' ? (quiz.lastRaw || null) : undefined,
     correct, ms: quiz.qStart ? now() - quiz.qStart : null,
   });
+  quizStash();
   save();
   render();
 }
 
-function nextQuiz() {
-  quiz.index++;
+// Per-question state so the quiz can move back and forth: quiz.rec[i] = { selected, checked, correct, raw, seen }
+function quizStash() {
+  if (!quiz || quiz.index >= quiz.questions.length) return;
+  quiz.rec = quiz.rec || {};
+  let raw = quiz.lastRaw || '';
+  if (!quiz.checked) { const inp = $('#quizNumeric'); if (inp) raw = inp.value; }
+  quiz.rec[quiz.index] = { selected: quiz.selected, checked: !!quiz.checked, correct: quiz.checked ? !!quiz.lastCorrect : null, raw, seen: true };
+}
+function quizGo(i) {
+  if (!quiz) return;
+  const n = quiz.questions.length; i = Math.max(0, Math.min(n - 1, i));
+  quizStash(); quiz.index = i;
+  const r = (quiz.rec && quiz.rec[i]) || {};
+  quiz.selected = r.selected != null ? r.selected : null;
+  quiz.checked = !!r.checked; quiz.lastCorrect = r.checked ? r.correct : null; quiz.lastRaw = r.raw || '';
   quiz.qStart = now();
-  quiz.selected = null;
-  quiz.checked = false;
-  quiz.lastCorrect = null;
   render();
+}
+function quizAnswered(i) { return i === quiz.index ? !!quiz.checked : !!(quiz.rec && quiz.rec[i] && quiz.rec[i].checked); }
+function quizAllAnswered() { return quiz.questions.every((_, i) => quizAnswered(i)); }
+function nextQuiz() {
+  const n = quiz.questions.length;
+  if (quiz.index + 1 < n) { quizGo(quiz.index + 1); return; }
+  const open = quiz.questions.findIndex((_, i) => !quizAnswered(i));
+  if (open >= 0 && open !== quiz.index) { quizGo(open); return; }
+  if (open < 0) { quizStash(); quiz.index = n; render(); }
 }
 
 function quizSummaryView() {
@@ -1181,8 +1322,8 @@ function quizSummaryView() {
       <div class="center"><div class="big-score">${pct}%</div><h2 style="margin-top:.4rem">Quiz complete</h2><p class="muted">${correct} of ${total} correct</p></div>
       ${wrong.length ? `<h3 style="margin-top:1.2rem">Review these</h3>${wrong.map(q => `<div class="concept"><div class="c-term">${q.question}</div><div class="c-why">${q.explanation || ''}</div><div class="c-src">${esc(q.lecture)} ${q.source ? '· ' + esc(q.source) : ''}</div>${bookBox(q, true)}</div>`).join('')}` : '<p class="center muted" style="margin-top:1rem">Perfect score. Move to the oral simulator.</p>'}
       <div class="row" style="justify-content:center;margin-top:1.2rem">
-        <button class="btn btn-primary" data-action="restart-quiz">New quiz</button>
-        <button class="btn" data-action="nav" data-route="oral">Mock oral</button>
+        <button class="btn btn-primary" data-action="restart-quiz">Finish quiz</button>
+        <button class="btn" data-action="nav" data-route="oral">Mock oral exam</button>
         <button class="btn" data-action="nav" data-route="dashboard">Dashboard</button>
       </div>
     </div>
@@ -1192,7 +1333,30 @@ function quizSummaryView() {
 /* ---------------- oral ---------------- */
 
 let oral = null;
-let oralSetup = { lectures: null, count: 6, projectOnly: false };
+let oralSetup = { lectures: null, count: 6, projectOnly: false, order: 'random' };
+// remember the setup screens (filters, counts) across tabs and reloads, even before Start is pressed
+const SETUP_KEY = 'robotics_trainer_setups';
+try { const sv = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); if (sv) { Object.assign(studySetup, sv.study || {}); Object.assign(quizSetup, sv.quiz || {}); Object.assign(oralSetup, sv.oral || {}); } } catch (e) {}
+function saveSetups() { try { localStorage.setItem(SETUP_KEY, JSON.stringify({ study: studySetup, quiz: quizSetup, oral: oralSetup })); } catch (e) {} }
+function setupInput(e) {
+  const t = e.target; if (!t || !t.id) return;
+  const num = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
+  let rerender = false;
+  switch (t.id) {
+    case 'newLimit': studySetup.newLimit = num(t.value); break;
+    case 'reviewLimit': studySetup.reviewLimit = num(t.value); break;
+    case 'quizCount': quizSetup.count = num(t.value) || 10; break;
+    case 'quizType': quizSetup.type = t.value; rerender = e.type === 'change'; break;
+    case 'quizTheme': quizSetup.order = t.checked ? 'theme' : 'random'; break;
+    case 'oralCount': oralSetup.count = num(t.value) || 6; break;
+    case 'oralTheme': oralSetup.order = t.checked ? 'theme' : 'random'; break;
+    case 'projectOnly': oralSetup.projectOnly = t.checked; rerender = e.type === 'change'; break;
+    default: return;
+  }
+  saveSetups(); if (rerender) render();
+}
+document.addEventListener('input', setupInput);
+document.addEventListener('change', setupInput);
 
 function viewOral() {
   if (!oral) return oralSetupView();
@@ -1214,10 +1378,11 @@ function oralSetupView() {
         </div>
         <div class="field"><label>Focus</label>
           <label class="row" style="gap:.5rem;font-weight:600"><input type="checkbox" id="projectOnly" ${oralSetup.projectOnly ? 'checked' : ''}> Project-linked questions only</label>
+          <label class="row" style="gap:.5rem;font-weight:600;margin-top:.4rem"><input type="checkbox" id="oralTheme" ${oralSetup.order === 'theme' ? 'checked' : ''}> Theme by theme (L1 → L8) instead of random order</label>
         </div>
       </div>
       <p class="hint" style="margin-bottom:1rem">${pool.length} questions available. A 10–15 minute Q&amp;A is roughly 6–10 questions.</p>
-      <button class="btn btn-primary btn-lg btn-block" data-action="start-oral" ${pool.length ? '' : 'disabled'}>Start mock oral</button>
+      <button class="btn btn-primary btn-lg btn-block" data-action="start-oral" ${pool.length ? '' : 'disabled'}>Start mock oral exam</button>
     </section>
     <section class="panel">
       <h3>How to answer</h3>
@@ -1234,10 +1399,11 @@ function oralSetupView() {
 function startOral() {
   const sel = oralSetup.lectures;
   const pool = DB.oral.filter(o => (!sel || !sel.length || sel.includes(o.lecture)) && (!oralSetup.projectOnly || o.projectLink));
-  const qs = shuffle(pool).slice(0, oralSetup.count);
+  let qs = shuffle(pool).slice(0, oralSetup.count);
+  if (oralSetup.order === 'theme') { const li = (q) => { const k = (window.LECTURES || []).findIndex(l => l.id === q.lecture); return k < 0 ? 99 : k; }; qs = qs.slice().sort((a, b) => li(a) - li(b) || String(a.topic || '').localeCompare(String(b.topic || '')) || DB.oral.indexOf(a) - DB.oral.indexOf(b)); }
   if (!qs.length) { toast('No questions in that selection.'); return; }
   oral = { questions: qs, index: 0, results: [], started: now(), revealed: false, elapsed: 0, timerId: null, timerStart: 0, recorded: false, answer: '', followups: [] };
-  oral.sid = beginSessionRecord('oral', { lectures: sel && sel.length ? sel : null, settings: { count: oralSetup.count, projectOnly: oralSetup.projectOnly }, planned: qs.length });
+  oral.sid = beginSessionRecord('oral', { lectures: sel && sel.length ? sel : null, settings: { count: oralSetup.count, projectOnly: oralSetup.projectOnly, order: oralSetup.order }, planned: qs.length });
   navigate('oral');
 }
 
@@ -1283,7 +1449,7 @@ function oralQuestionView() {
     </div></div>`;
   }
   return `<div class="oral-shell">
-    <div class="study-top"><button class="btn btn-sm btn-ghost" data-action="quit-oral">← End</button><div class="study-progress"><div class="progress"><span style="width:${pct}%"></span></div></div><span class="badge">${oral.index + 1} / ${oral.questions.length}</span></div>
+    <div class="study-top"><button class="btn btn-sm btn-ghost" data-action="quit-oral">✕ End</button><div class="study-progress"><div class="progress"><span style="width:${pct}%"></span></div></div><span class="badge">${oral.index + 1} / ${oral.questions.length}</span></div>
     <div class="oral-card">
       <div class="oral-meta"><span class="badge accent">${esc(q.lecture)} · ${esc(lec ? (lec.short || lec.title) : '')}</span>${q.topic ? `<span class="badge">${esc(q.topic)}</span>` : ''}${q.projectLink ? '<span class="badge gold">Project</span>' : ''}${q.difficulty ? `<span class="badge ${q.difficulty === 3 ? 'bad' : q.difficulty === 2 ? 'warn' : 'good'}">${'●'.repeat(q.difficulty)}</span>` : ''}<span class="spacer"></span><span class="timer" id="oralTimer">${fmtTime(oral.elapsed || 0)}</span></div>
       <div class="oral-q">${q.question}</div>
@@ -1346,13 +1512,13 @@ function oralSummaryView() {
   }
   return `<div class="oral-shell">
     <div class="panel pad-lg">
-      <div class="center"><div class="big-score">${pct}%</div><h2 style="margin-top:.4rem">Mock oral complete</h2><p class="muted">${total} questions · ${fmtTime(time)} speaking time · average ${avg.toFixed(1)}/3</p></div>
+      <div class="center"><div class="big-score">${pct}%</div><h2 style="margin-top:.4rem">Mock oral exam complete</h2><p class="muted">${total} questions · ${fmtTime(time)} speaking time · average ${avg.toFixed(1)}/3</p></div>
       <div class="grid grid-3" style="margin:1.2rem 0">
         <div class="stat good"><div class="k">${oral.results.filter(r => r.grade >= 2).length}</div><div class="l">Good or better</div></div>
         <div class="stat warn"><div class="k">${oral.results.filter(r => r.grade === 1).length}</div><div class="l">Weak</div></div>
         <div class="stat bad"><div class="k">${oral.results.filter(r => r.grade === 0).length}</div><div class="l">Missed</div></div>
       </div>
-      <div class="row" style="justify-content:center"><button class="btn btn-primary" data-action="restart-oral">New mock oral</button><button class="btn" data-action="nav" data-route="progress">Progress</button><button class="btn" data-action="nav" data-route="dashboard">Dashboard</button></div>
+      <div class="row" style="justify-content:center"><button class="btn btn-primary" data-action="restart-oral">Finish mock oral exam</button><button class="btn" data-action="nav" data-route="progress">Progress</button><button class="btn" data-action="nav" data-route="dashboard">Dashboard</button></div>
     </div>
   </div>`;
 }
@@ -1393,7 +1559,7 @@ function refMainHtml() {
       <div class="row" style="margin-top:1rem">
         <button class="btn btn-primary" data-action="start-study-lecture" data-lecture="${l.id}">Study this lecture</button>
         <button class="btn" data-action="start-quiz-lecture" data-lecture="${l.id}">Quiz this lecture</button>
-        <button class="btn" data-action="start-oral-lecture" data-lecture="${l.id}">Oral questions</button>
+        <button class="btn" data-action="start-oral-lecture" data-lecture="${l.id}">Mock oral exam</button>
       </div>
     </section>
 
@@ -1480,8 +1646,8 @@ function viewProgress() {
         <section class="panel">
           <div class="panel-head"><h2>Recent sessions</h2></div>
           ${lastQuiz ? `<div class="history-item"><span class="badge accent">Quiz</span><span style="flex:1">${lastQuiz.correct}/${lastQuiz.total}</span><span class="badge ${lastQuiz.pct >= 70 ? 'good' : 'warn'}">${lastQuiz.pct}%</span></div>` : ''}
-          ${lastOral ? `<div class="history-item"><span class="badge gold">Oral</span><span style="flex:1">${lastOral.total} questions</span><span class="badge ${lastOral.pct >= 70 ? 'good' : 'warn'}">${lastOral.pct}%</span></div>` : ''}
-          ${!lastQuiz && !lastOral ? '<div class="empty" style="padding:1rem"><div class="e-ico">📈</div>Complete a quiz or mock oral to see results here.</div>' : ''}
+          ${lastOral ? `<div class="history-item"><span class="badge gold">Mock oral exam</span><span style="flex:1">${lastOral.total} questions</span><span class="badge ${lastOral.pct >= 70 ? 'good' : 'warn'}">${lastOral.pct}%</span></div>` : ''}
+          ${!lastQuiz && !lastOral ? '<div class="empty" style="padding:1rem"><div class="e-ico">📈</div>Complete a quiz or mock oral exam to see results here.</div>' : ''}
           <div class="divider"></div>
           <div class="row"><span class="badge">Reviews: ${store.stats.reviews}</span><span class="badge">Streak: ${store.stats.streak.current || 0}</span><span class="badge">Best: ${store.stats.streak.best || 0}</span></div>
         </section>
@@ -1524,16 +1690,17 @@ function viewSettings() {
       <section class="panel">
         <h2>About</h2>
         <p class="muted" style="font-size:.9rem">Built from the AIS4104 reading list, the official reading-list quizzes and exercises, Modern Robotics (Lynch &amp; Park, 2019), Algorithms for Optimization (Kochenderfer &amp; Wheeler), and the assignment handouts: configuration space; rotations and orientations; rigid-body motions; forward kinematics; velocity kinematics and statics; optimization; inverse kinematics; trajectory generation.</p>
-        <p style="font-size:.9rem;margin-top:.6rem"><strong>Credits:</strong> original trainer by Øystein (<strong>oysteinmb</strong>) at <a href="https://roboticsleaderboard.oysteinmb.no/" target="_blank" rel="noopener">roboticsleaderboard.oysteinmb.no</a>. Many thanks to <strong>newdaynewslay</strong>, whose fork contributed KaTeX math rendering, automatic progress backups, the 3D Lab, Modern Robotics book references and many content refinements. Arena, leaderboards and the extra question banks are merged in from this repository.</p>
+        <p style="font-size:.9rem;margin-top:.6rem"><strong>Credits:</strong> original trainer by Øystein (<strong>oysteinmb</strong>) at <a href="https://roboticsleaderboard.oysteinmb.no/" target="_blank" rel="noopener">roboticsleaderboard.oysteinmb.no</a>. Many thanks to <strong>newdaynewslay</strong>, whose fork contributed KaTeX math rendering, automatic progress backups, the Simulation Lab, Modern Robotics book references and many content refinements. Arena, leaderboards and the extra question banks are merged in from this repository.</p>
         <ul class="save-list" style="margin-top:.6rem">
           <li><span class="badge accent">Content</span> ${DB.cards.length} flashcards · ${DB.quiz.length} quiz questions · ${DB.oral.length} oral questions · ${DB.lectures.length} lectures</li>
           <li><span class="badge accent">Book</span> <span>Cards that refer to an example, figure or table in Modern Robotics have an <strong>In the book</strong> box with the section, printed page and PDF page. Figures are reproduced from K. M. Lynch and F. C. Park, <em>Modern Robotics</em>, Cambridge University Press, 2017, which the authors allow with citation</span></li>
-          <li><span class="badge accent">3D Lab</span> <span>Interactive KR6, UR3e and LBR Med models (screw axes and \(M\) from your assignment code) with demos of screw axes, \(\omega \times r\), singularities and \(\tau = J^{T}F\)</span></li>
+          <li><span class="badge accent">Simulation Lab</span> <span>Interactive KR6, UR3e and LBR Med models (screw axes and \\(M\\) from your assignment code) with demos of screw axes, \\(\\omega \\times r\\), singularities, \\(\\tau = J^{T}F\\) and Newton–Raphson inverse kinematics</span></li>
+          <li><span class="badge accent">Claude help</span> <span>With <strong>Auto-save to a file</strong> turned on (below), the file starts with a small <code>now</code> section describing what is on screen: the card or question, the model answer, the options and your choice, your typed answer and your last five results. It updates every time you move on. A Claude thread with access to that folder can read only this section, about 200–400 tokens, so you can just ask “help with this card” without a screenshot or an export. Claude won’t reveal an answer you haven’t flipped yet unless you ask.</span></li>
           <li><span class="badge accent">Math</span> Formulas typeset with KaTeX, built into the page so they render offline</li>
           <li><span class="badge accent">Progress</span> Saved automatically in this browser after every answer. The Arena is optional: only a nickname and XP are sent, and only when you join a leaderboard</li>
           <li><span class="badge accent">Access</span> <span>Online at <a href="https://roboticsleaderboard.oysteinmb.no/" target="_blank" rel="noopener">roboticsleaderboard.oysteinmb.no</a>, or offline as a downloaded copy (see below)</span></li>
         </ul>
-        <p class="hint" style="margin-top:.6rem">Version 3 · merged 28 Nov 2026</p>
+        <p class="hint" style="margin-top:.6rem">Version 3.2 · merged 2 Dec 2026</p>
       </section>
       <section class="panel">
         <h2>Use it offline</h2>
@@ -1565,7 +1732,7 @@ function viewSettings() {
 /* ---------------- views map ---------------- */
 
 const views = {
-  lab: () => (window.LAB ? window.LAB.html() : '<section class="panel"><p>The 3D Lab could not load.</p></section>'),
+  lab: () => (window.LAB ? window.LAB.html() : '<section class="panel"><p>The Simulation Lab could not load.</p></section>'),
   dashboard: viewDashboard,
   arena: () => (window.Gamify ? Gamify.arenaView() : '<div class="empty">Arena is not loaded.</div>'),
   study: viewStudy,
@@ -1610,7 +1777,7 @@ function tutorReport() {
   const weak = Object.values(perItem).filter(x => x.fails > 0).sort((a, b) => (b.fails / b.attempts) - (a.fails / a.attempts) || b.lastT - a.lastT)
     .map(x => ({ ...x, lastAt: new Date(x.lastT).toISOString(), prompt: (items[x.kind + ':' + x.id] || {}).prompt || '' }));
   return {
-    note: 'Generated for a tutor. "log" lists every flashcard review, quiz answer and mock-oral answer. Card grades: 0 Again, 1 Hard, 2 Good, 3 Easy. Oral grades: 0 Missed, 1 Weak, 2 Good, 3 Excellent. Rubric / follow-up / option indices refer to the lists in "items".',
+    note: 'Generated for a tutor. "log" lists every flashcard review, quiz answer and mock-oral answer. Card grades: 0 Again, 1 Hard, 2 Good, 3 Easy. Mock oral grades: 0 Missed, 1 Weak, 2 Good, 3 Excellent. Rubric / follow-up / option indices refer to the lists in "items".',
     generated: new Date().toISOString(),
     examDate: store.settings.examDate || null,
     counts: { cardReviews: log.filter(e => e.kind === 'card').length, quizAnswers: log.filter(e => e.kind === 'quiz').length, oralAnswers: log.filter(e => e.kind === 'oral').length, sessions: (store.sessions || []).length },
@@ -1681,6 +1848,7 @@ function applyTheme() {
   document.documentElement.setAttribute('data-theme', store.settings.theme === 'light' ? 'light' : 'dark');
 }
 
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('brand')) { e.preventDefault(); e.target.click(); } });
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
@@ -1696,9 +1864,9 @@ document.addEventListener('click', (e) => {
     case 'nav': navigate(el.dataset.route); break;
     case 'ref-lecture':
       refLecture = lec; refQuery = ''; navigate('reference'); break;
-    case 'study-filter': studySetup.lectures = toggleIn(studySetup.lectures, lec); render(); break;
-    case 'quiz-filter': quizSetup.lectures = toggleIn(quizSetup.lectures, lec); render(); break;
-    case 'oral-filter': oralSetup.lectures = toggleIn(oralSetup.lectures, lec); render(); break;
+    case 'study-filter': studySetup.lectures = toggleIn(studySetup.lectures, lec); saveSetups(); render(); break;
+    case 'quiz-filter': quizSetup.lectures = toggleIn(quizSetup.lectures, lec); saveSetups(); render(); break;
+    case 'oral-filter': oralSetup.lectures = toggleIn(oralSetup.lectures, lec); saveSetups(); render(); break;
     case 'start-study': session = null; startStudy({}); break;
     case 'start-study-filtered': {
       const n = parseInt($('#newLimit') ? $('#newLimit').value : store.settings.newPerDay, 10);
@@ -1708,9 +1876,12 @@ document.addEventListener('click', (e) => {
     }
     case 'plan-study': startStudy({ lectures: (el.dataset.lectures || '').split(',').filter(Boolean) }); break;
     case 'start-study-lecture': startStudy({ lectures: [lec] }); break;
-    case 'start-quiz-lecture': quiz = null; quizSetup.lectures = [lec]; navigate('quiz'); break;
-    case 'start-oral-lecture': oral = null; oralSetup.lectures = [lec]; navigate('oral'); break;
+    case 'start-quiz-lecture': quiz = null; quizSetup.lectures = [lec]; saveSetups(); navigate('quiz'); break;
+    case 'start-oral-lecture': oral = null; oralSetup.lectures = [lec]; saveSetups(); navigate('oral'); break;
     case 'reveal': revealCard(); break;
+    case 'toggle-blur': toggleBlur(); break;
+    case 'prev-card': prevCard(); break;
+    case 'next-card': nextCard(); break;
     case 'check-numeric': checkNumeric(); break;
     case 'grade': doGrade(parseInt(el.dataset.grade, 10)); break;
     case 'end-session': if (confirm('End this study session?')) { if (session && session.sid) endSessionRecord(session.sid, { reviewed: session.results.length, recalled: session.results.filter(g => g > 0).length, endedEarly: true }); session = null; render(); } break;
@@ -1725,6 +1896,7 @@ document.addEventListener('click', (e) => {
     }
     case 'start-quiz': {
       quizSetup.count = parseInt($('#quizCount') ? $('#quizCount').value : 10, 10) || 10;
+      if ($('#quizTheme')) { quizSetup.order = $('#quizTheme').checked ? 'theme' : 'random'; saveSetups(); }
       quizSetup.type = $('#quizType') ? $('#quizType').value : 'mixed';
       startQuiz();
       break;
@@ -1732,17 +1904,21 @@ document.addEventListener('click', (e) => {
     case 'quiz-select': if (!quiz || quiz.checked) break; quiz.selected = parseInt(el.dataset.index, 10); render(); break;
     case 'quiz-submit': submitQuiz(); break;
     case 'quiz-next': nextQuiz(); break;
+    case 'quiz-prev': if (quiz) quizGo(quiz.index - 1); break;
+    case 'quiz-go': if (quiz) quizGo(parseInt(el.dataset.index, 10)); break;
     case 'quit-quiz': if (confirm('End this quiz?')) { if (quiz && quiz.sid) endSessionRecord(quiz.sid, { answered: quiz.answers.length, correct: quiz.answers.filter(a => a.correct).length, endedEarly: true }); quiz = null; render(); } break;
     case 'restart-quiz': quiz = null; render(); break;
     case 'start-oral': {
       oralSetup.count = parseInt($('#oralCount') ? $('#oralCount').value : 6, 10) || 6;
       oralSetup.projectOnly = $('#projectOnly') ? $('#projectOnly').checked : false;
+      if ($('#oralTheme')) oralSetup.order = $('#oralTheme').checked ? 'theme' : 'random';
+      saveSetups();
       startOral();
       break;
     }
     case 'oral-reveal': revealOral(); break;
     case 'oral-grade': gradeOral(parseInt(el.dataset.grade, 10)); break;
-    case 'quit-oral': if (confirm('End this mock oral?')) { stopOralTimer(); if (oral && oral.sid) endSessionRecord(oral.sid, { answered: oral.results.length, endedEarly: true }); oral = null; render(); } break;
+    case 'quit-oral': if (confirm('End this mock oral exam?')) { stopOralTimer(); if (oral && oral.sid) endSessionRecord(oral.sid, { answered: oral.results.length, endedEarly: true }); oral = null; render(); } break;
     case 'restart-oral': oral = null; render(); break;
     case 'save-settings': {
       const date = $('#examDate') ? $('#examDate').value : '';
@@ -1798,7 +1974,7 @@ document.addEventListener('input', (e) => {
   if (e.target && e.target.id === 'oralAnswer' && oral) {
     oral.answer = e.target.value;
     clearTimeout(oralAnswerTimer);
-    oralAnswerTimer = setTimeout(saveLive, 400);
+    oralAnswerTimer = setTimeout(() => { saveLive(); if (fileHandle) scheduleMirror(JSON.stringify(store)); }, 800);
     return;
   }
   if (e.target && e.target.id === 'refSearch') {
@@ -1817,6 +1993,8 @@ document.addEventListener('keydown', (e) => {
       return;
     }
     const q = quiz.questions[quiz.index];
+    if (e.key === 'ArrowLeft' && quiz.index > 0) { e.preventDefault(); quizGo(quiz.index - 1); return; }
+    if (e.key === 'ArrowRight' && quiz.index + 1 < quiz.questions.length) { e.preventDefault(); quizGo(quiz.index + 1); return; }
     if (!quiz.checked) {
       let idx = -1;
       if (/^[a-h]$/i.test(e.key)) idx = e.key.toLowerCase().charCodeAt(0) - 97;
@@ -1833,8 +2011,13 @@ document.addEventListener('keydown', (e) => {
   if (currentRoute !== 'study' || !session) return;
   if (e.target && e.target.matches && e.target.matches('input,textarea,select')) return;
   if (e.key === ' ' || e.key === 'Enter') {
+    if (session.viewBack) { e.preventDefault(); nextCard(); return; }
     if (!session.revealed) { e.preventDefault(); revealCard(); }
   }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prevCard(); return; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); nextCard(); return; }
+  if ((session.revealed || session.viewBack) && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); doGrade(parseInt(e.key, 10) - 1); return; }
+  if ((session.revealed || session.viewBack) && (e.key === 'b' || e.key === 'B') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); toggleBlur(); return; }
   if (session.revealed && ['1', '2', '3', '4'].includes(e.key)) {
     e.preventDefault();
     doGrade(parseInt(e.key, 10) - 1);

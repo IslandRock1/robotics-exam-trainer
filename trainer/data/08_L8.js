@@ -21,7 +21,7 @@ window.LECTURES.push({
     { slides: 'Assignment 3', topic: 'joint_straight_line, screw, decoupled, cubic, quintic, segment_coefficients, segment_sample' },
   ],
   keyTakeaways: [
-    'A path is geometric: \\(\\theta (s)\\), with \\(s \\in [0, 1]\\). A time scaling s(t) assigns times. A trajectory is the composition \\(\\theta (s(t))\\).',
+    'A path is geometric: \\(\\theta (s)\\), with \\(s \\in [0, 1]\\). A time scaling \(s(t)\) assigns times. A trajectory is the composition \\(\\theta (s(t))\\).',
     'Velocity and acceleration follow the chain rule: \\(\\dot{\\theta} = (d\\theta /ds)\\dot{s}\\) and \\(\\ddot{\\theta} = (d\\theta /ds)\\ddot{s} + (d^{2}\\theta /ds^{2})\\dot{s}^{2}\\).',
     'A straight line in joint space is simple and respects convex joint limits, but it generally does not produce a straight line in task space.',
     'A straight line in task space may pass through singularities or unreachable points, and \\(\\mathrm{SE} (3)\\) is not a vector space, so “straight” must be defined by a screw or decoupled path.',
@@ -31,7 +31,7 @@ window.LECTURES.push({
     'Trapezoidal time scaling is the fastest straight-line motion for constant velocity and acceleration limits; it has discontinuous acceleration at the phase boundaries.',
     'S-curve time scaling bounds jerk and has seven phases; it is smoother than trapezoidal and avoids vibration.',
     'Cubic via-point interpolation gives continuous velocity but discontinuous acceleration at the via points. Fifth-order interpolation can also make acceleration continuous.',
-    'A straight-line joint-space trajectory with a common s(t) makes all joints finish together. To respect joint limits, scale the time using the most restrictive joint.',
+    'A straight-line joint-space trajectory with a common \(s(t)\) makes all joints finish together. To respect joint limits, scale the time using the most restrictive joint.',
     'The assignment implements the path and time-scaling functions separately, then composes them.',
   ],
   sections: [
@@ -344,7 +344,7 @@ window.LECTURES.push({
     {
       heading: 'Path vs trajectory',
       points: [
-        'Path \\(\\theta (s)\\), \\(s\\in [0,1]\\). Time scaling s(t). Trajectory \\(\\theta (s(t))\\).',
+        'Path \\(\\theta (s)\\), \\(s\\in [0,1]\\). Time scaling \(s(t)\). Trajectory \\(\\theta (s(t))\\).',
         '\\(\\dot{\\theta}=\\theta ^{\\prime}\\dot{s}\\), \\(\\ddot{\\theta}=\\theta ^{\\prime}\\ddot{s}+\\theta ^{\\prime\\prime}\\dot{s}^{2}\\).',
         'Joint-space line: simple, convex limits, curved task path.',
         'Task-space line: straight tool path, possible singularities/unreachable points.',
@@ -355,18 +355,18 @@ window.LECTURES.push({
       points: [
         '\\(\\mathrm{SE} (3)\\) is not a vector space; do not interpolate \\(4\\times 4\\) entries.',
         'Screw: \\(X_{\\text{start}} \\exp (\\log (X_{\\text{start}}^{-1}X_{\\text{end}})s)\\).',
-        'Decoupled: p linear; \\(R = R_{\\text{start}} \\exp (\\log (R_{\\text{start}}^{T}R_{\\text{end}})s)\\).',
+        'Decoupled: \\(p\\) linear; \\(R = R_{\\text{start}} \\exp (\\log (R_{\\text{start}}^{T}R_{\\text{end}})s)\\).',
         'Screw keeps a constant axis; decoupled keeps the origin straight.',
       ],
     },
     {
       heading: 'Time scaling',
       points: [
-        'Cubic: \\(3\\tau ^{2}-2\\tau ^{3}\\); zero v at ends; acceleration jumps.',
+        'Cubic: \\(3\\tau ^{2}-2\\tau ^{3}\\); zero \\(v\\) at ends; acceleration jumps.',
         'Cubic max: \\(\\dot{s}=1.5/T\\), \\(\\ddot{s}=6/T^{2}\\).',
-        'Quintic: \\(10\\tau ^{3}-15\\tau ^{4}+6\\tau ^{5}\\); zero v and a at ends.',
+        'Quintic: \\(10\\tau ^{3}-15\\tau ^{4}+6\\tau ^{5}\\); zero \\(v\\) and a at ends.',
         'Quintic max: \\(\\dot{s}=1.875/T\\), \\(\\ddot{s}\\approx 5.7735/T^{2}\\).',
-        'Trapezoidal: fastest for constant v,a; acceleration jumps.',
+        'Trapezoidal: fastest for constant \\(v\\),a; acceleration jumps.',
         'S-curve: bounded jerk, 7 phases, smoothest.',
       ],
     },
@@ -383,7 +383,7 @@ window.LECTURES.push({
     {
       heading: 'Synchronization',
       points: [
-        'Common s(t) makes all joints finish together.',
+        'Common \(s(t)\) makes all joints finish together.',
         'Most restrictive joint sets the time.',
         'Cubic \\(T \\ge \\max (1.5|\\Delta \\theta |/v_{\\text{lim}}\\), \\(\\sqrt{6|\\Delta \\theta |/a_{\\text{lim}}}\\)).',
         'Check every joint and every time, not just endpoints.',
@@ -408,14 +408,14 @@ window.CARDS.push(
   {
     id: 'L8-01', lecture: 'L8', section: 'L8.1', type: 'basic', difficulty: 1,
     front: 'What is the difference between a path and a trajectory?',
-    back: '<p>A <strong>path</strong> is a geometric curve \\(\\theta (s)\\), \\(s \\in [0,1]\\), specifying configurations without timing. A <strong>trajectory</strong> is a path plus a time scaling s(t): \\(\\theta (t) = \\theta (s(t))\\), so it specifies when each configuration is reached.</p>',
+    back: '<p>A <strong>path</strong> is a geometric curve \\(\\theta (s)\\), \\(s \\in [0,1]\\), specifying configurations without timing. A <strong>trajectory</strong> is a path plus a time scaling \(s(t)\): \\(\\theta (t) = \\theta (s(t))\\), so it specifies when each configuration is reached.</p>',
     explanation: 'The same path can be executed with different time scalings.',
     tags: ['definition'], source: 'Ch. 9.1',
   },
   {
     id: 'L8-02', lecture: 'L8', section: 'L8.1', type: 'basic', difficulty: 1,
     front: 'What is a time scaling?',
-    back: '<p>A function s(t) mapping time \\(t \\in [0,T]\\) to the path parameter \\(s \\in [0,1]\\), usually with \\(s(0)=0\\) and \\(s(T)=1\\). Its derivatives \\(\\dot{s}\\) and \\(\\ddot{s}\\) set the speed and acceleration along the path.</p>',
+    back: '<p>A function \(s(t)\) mapping time \\(t \\in [0,T]\\) to the path parameter \\(s \\in [0,1]\\), usually with \\(s(0)=0\\) and \\(s(T)=1\\). Its derivatives \\(\\dot{s}\\) and \\(\\ddot{s}\\) set the speed and acceleration along the path.</p>',
     explanation: 'Time scaling is the “when”; the path is the “where”.',
     tags: ['definition'], source: 'Ch. 9.1',
   },
@@ -430,7 +430,7 @@ window.CARDS.push(
     id: 'L8-04', lecture: 'L8', section: 'L8.2', type: 'basic', difficulty: 1,
     front: 'Write the straight-line path in joint space.',
     back: '<p><span class="math">\\(\\theta (s) = \\theta _{\\text{start}} + s(\\theta _{\\text{end}} - \\theta _{\\text{start}})\\)</span>, with \\(d\\theta /ds = \\theta _{\\text{end}} - \\theta _{\\text{start}}\\) and \\(d^{2}\\theta /ds^{2} = 0\\).</p>',
-    explanation: 'Each joint moves proportionally, so a common s(t) makes them finish together.',
+    explanation: 'Each joint moves proportionally, so a common \(s(t)\) makes them finish together.',
     tags: ['path'], source: 'Eq. (9.3)',
   },
   {
@@ -478,7 +478,7 @@ window.CARDS.push(
   {
     id: 'L8-11', lecture: 'L8', section: 'L8.3', type: 'formula', difficulty: 2,
     front: 'What are the peak velocity and acceleration of the cubic time scaling?',
-    back: '<div class="formula"><span class="math">\\(\\dot{s}_{\\text{max}} = 3/(2T), \\quad \\ddot{s}_{\\text{max}} = 6/T^{2}\\)</span></div><p>Peak velocity at T/2; peak acceleration at the endpoints.</p>',
+    back: '<div class="formula"><span class="math">\\(\\dot{s}_{\\text{max}} = 3/(2T), \\quad \\ddot{s}_{\\text{max}} = 6/T^{2}\\)</span></div><p>Peak velocity at \\(T/2\\); peak acceleration at the endpoints.</p>',
     explanation: 'For a joint displacement \\(\\Delta \\theta\\), multiply by \\(|\\Delta \\theta |\\).',
     tags: ['cubic', 'formula'], source: 'Ch. 9.2.2.1',
   },
@@ -506,7 +506,7 @@ window.CARDS.push(
   {
     id: 'L8-15', lecture: 'L8', section: 'L8.3', type: 'basic', difficulty: 2,
     front: 'What is a trapezoidal motion profile?',
-    back: '<p>A three-phase profile: constant acceleration a for \\(t_{a}\\), constant velocity v for \\(T-2t_{a}\\), and constant deceleration \\(-a\\) for \\(t_{a}\\). The velocity curve is a trapezoid; if v is never reached, it becomes a triangle (bang-bang).</p>',
+    back: '<p>A three-phase profile: constant acceleration a for \\(t_{a}\\), constant velocity \\(v\\) for \\(T-2t_{a}\\), and constant deceleration \\(-a\\) for \\(t_{a}\\). The velocity curve is a trapezoid; if \\(v\\) is never reached, it becomes a triangle (bang-bang).</p>',
     explanation: 'It is the fastest straight-line motion for constant velocity and acceleration limits.',
     tags: ['trapezoidal'], source: 'Ch. 9.2.2.2',
   },
@@ -527,7 +527,7 @@ window.CARDS.push(
   {
     id: 'L8-18', lecture: 'L8', section: 'L8.3', type: 'basic', difficulty: 2,
     front: 'How do you choose the minimum time for a cubic joint trajectory with velocity and acceleration limits?',
-    back: '<p>For each joint, require <span class="math">\\(1.5|\\Delta \\theta _{i}|/T \\le v_{\\text{limit},i}\\)</span> and <span class="math">\\(6|\\Delta \\theta _{i}|/T^{2} \\le a_{\\text{limit},i}\\)</span>. Solve for T and take the maximum over joints: <span class="math">\\(T \\ge \\max _{i}(1.5|\\Delta \\theta _{i}|/v_{\\text{limit},i}, \\sqrt{6|\\Delta \\theta _{i}|/a_{\\text{limit},i}})\\)</span>.</p>',
+    back: '<p>For each joint, require <span class="math">\\(1.5|\\Delta \\theta _{i}|/T \\le v_{\\text{limit},i}\\)</span> and <span class="math">\\(6|\\Delta \\theta _{i}|/T^{2} \\le a_{\\text{limit},i}\\)</span>. Solve for \\(T\\) and take the maximum over joints: <span class="math">\\(T \\ge \\max _{i}(1.5|\\Delta \\theta _{i}|/v_{\\text{limit},i}, \\sqrt{6|\\Delta \\theta _{i}|/a_{\\text{limit},i}})\\)</span>.</p>',
     explanation: 'The most restrictive joint determines the overall duration.',
     tags: ['time scaling', 'calculation'], source: 'Ch. 9.2.2.1',
   },
@@ -562,7 +562,7 @@ window.CARDS.push(
   {
     id: 'L8-23', lecture: 'L8', section: 'L8.4', type: 'basic', difficulty: 2,
     front: 'How do you synchronize multiple joints in a straight-line joint-space trajectory?',
-    back: '<p>Use the same s(t) for every joint: \\(\\theta _{i}(t) = \\theta _{i,\\text{start}} + s(t)(\\theta _{i,\\text{end}}-\\theta _{i,\\text{start}})\\). Because s reaches 1 at T for all joints, they finish together.</p>',
+    back: '<p>Use the same \(s(t)\) for every joint: \\(\\theta _{i}(t) = \\theta _{i,\\text{start}} + s(t)(\\theta _{i,\\text{end}}-\\theta _{i,\\text{start}})\\). Because s reaches 1 at \\(T\\) for all joints, they finish together.</p>',
     explanation: 'If each joint used its own fastest time, the slowest joint would determine the overall time.',
     tags: ['synchronization'], source: 'Ch. 9.2.2',
   },
@@ -575,9 +575,9 @@ window.CARDS.push(
   },
   {
     id: 'L8-25', lecture: 'L8', section: 'L8.5', type: 'basic', difficulty: 1,
-    front: 'What does joint_straight_line return?',
-    back: '<p><span class="math">\\(\\theta _{\\text{start}} + s(\\theta _{\\text{end}} - \\theta _{\\text{start}})\\)</span>, with s the path parameter. It checks that the start and end vectors have the same size.</p>',
-    explanation: 'This is the path, not the time-scaled trajectory.',
+    front: 'In Assignment 3, the function joint_straight_line(θ<sub>start</sub>, θ<sub>end</sub>, s) makes a straight-line path in joint space between two joint vectors. What does it return for a path parameter \\(s \\in [0, 1]\\)?',
+    back: '<p>The joint vector <span class="math">\\(\\theta(s) = \\theta _{\\text{start}} + s(\\theta _{\\text{end}} - \\theta _{\\text{start}})\\)</span>. At \\(s = 0\\) it is the start, at \\(s = 1\\) the end, at \\(s = 0.5\\) exactly halfway: every joint has moved the same fraction of its total change. It also checks that the start and end vectors have the same number of joints.</p>',
+    explanation: 'It only gives the path \\(\\theta(s)\\): where to go, not when. The timing comes from a separate time scaling \\(s(t)\\) (cubic, quintic, trapezoid), and together they give the trajectory \\(\\theta(t) = \\theta(s(t))\\) (MR 9.1–9.2). Try it in Simulation Lab → L8 Trajectories → Time scaling.',
     tags: ['assignment'], source: 'Assignment 3 T.3a',
   },
   {
@@ -589,9 +589,9 @@ window.CARDS.push(
   },
   {
     id: 'L8-27', lecture: 'L8', section: 'L8.5', type: 'basic', difficulty: 2,
-    front: 'What does segment_sample return?',
-    back: '<p>Position, velocity and acceleration at elapsed time \\(\\Delta t\\) within a cubic segment: position = \\(a_{0}+a_{1}\\Delta t+a_{2}\\Delta t^{2}+a_{3}\\Delta t^{3}\\); velocity = \\(a_{1}+2a_{2}\\Delta t+3a_{3}\\Delta t^{2}\\); acceleration = \\(2a_{2}+6a_{3}\\Delta t\\).</p>',
-    explanation: 'These are the derivatives of the cubic segment polynomial.',
+    front: 'A via-point trajectory (MR 9.3) is a chain of cubic segments, one between each pair of via points. In Assignment 3, segment_coefficients finds the four coefficients \\(a_0, \\dots, a_3\\) of one segment, and segment_sample evaluates that segment. What does segment_sample return for a time \\(\\Delta t\\) measured from the start of the segment?',
+    back: '<p>The joint position, velocity and acceleration at that moment (one value per joint): position = \\(a_{0}+a_{1}\\Delta t+a_{2}\\Delta t^{2}+a_{3}\\Delta t^{3}\\); velocity = \\(a_{1}+2a_{2}\\Delta t+3a_{3}\\Delta t^{2}\\); acceleration = \\(2a_{2}+6a_{3}\\Delta t\\).</p>',
+    explanation: 'Velocity and acceleration are just the first and second time derivatives of the cubic \\(\\beta(\\Delta t) = a_0 + a_1\\Delta t + a_2\\Delta t^2 + a_3\\Delta t^3\\). Sampling every segment in turn gives the whole trajectory. Try it in Simulation Lab → L8 Trajectories → Via points and limits.',
     tags: ['assignment', 'via points'], source: 'Assignment 3 T.5b',
   },
   {
@@ -617,7 +617,7 @@ window.CARDS.push(
     id: 'L8-30', lecture: 'L8', section: 'L8.3', type: 'numeric', difficulty: 2,
     front: 'A quintic time scaling has duration \\(T = 2\\) s. What is the peak path velocity \\(\\dot{s}_{\\text{max}}\\)?',
     back: '<p><span class="math">\\(\\dot{s}_{\\text{max}} = 15/(8T) = 15/16 = \\mathbf{0.9375\\ s^{-1}}\\)</span>.</p>',
-    explanation: 'The quintic peak is higher than the cubic peak 0.75 for the same T.',
+    explanation: 'The quintic peak is higher than the cubic peak 0.75 for the same \\(T\\).',
     answer: 0.9375,
     tolerance: 0.01,
     tags: ['calculation', 'quintic'], source: 'Ch. 9.2.2.1',
@@ -654,15 +654,15 @@ window.QUIZ.push(
       'A trajectory is only for the end-effector; a path is only for joints.',
     ],
     answer: 0,
-    explanation: 'Path \\(\\theta (s)\\), time scaling s(t), trajectory \\(\\theta (s(t))\\).',
+    explanation: 'Path \\(\\theta (s)\\), time scaling \(s(t)\), trajectory \\(\\theta (s(t))\\).',
     source: 'Ch. 9.1',
   },
   {
     id: 'Q-L8-02', lecture: 'L8', type: 'mcq', difficulty: 1,
-    question: 'Which path is simplest and keeps a joint-space straight line between feasible joint limits?',
-    options: ['Screw path in \\(\\mathrm{SE} (3)\\)', 'Decoupled task-space path', 'Straight line in joint space', 'Circular path in task space'],
+    question: 'The start and end configurations both satisfy every joint limit. Which path is guaranteed to satisfy the joint limits all the way, without checking the points in between?',
+    options: ['A screw path of the tool in \\(\\mathrm{SE} (3)\\)', 'A decoupled path: tool origin on a straight line, orientation by a rotational screw', 'A straight line in joint space', 'Any of them, as long as a quintic time scaling is used'],
     answer: 2,
-    explanation: 'Joint limits form a convex box, so a straight line between two feasible joint configurations stays feasible. The tool path is generally curved.',
+    explanation: 'Joint limits form a box in joint space, and a box is convex: the straight line between two points inside it stays inside. The task-space paths go through inverse kinematics, so joints can leave their limits in between. The time scaling only changes how fast the path is followed, not where it goes.',
     source: 'Ch. 9.2.1',
   },
   {
@@ -670,9 +670,9 @@ window.QUIZ.push(
     question: 'Why can a straight line in task space be infeasible?',
     options: [
       'It may leave the reachable workspace or pass near a singularity, requiring huge joint velocities.',
-      'Because the robot cannot move in a straight line ever.',
-      'Because task space is always one-dimensional.',
-      'Because joint limits are convex.',
+      'Joints can only move one at a time, so a straight tool line needs joint-by-joint motion.',
+      'A straight task-space line always maps to a straight joint-space line, which hits joint limits.',
+      'Task-space straight lines need a quintic time scaling, which robot controllers cannot follow.',
     ],
     answer: 0,
     explanation: 'The reachable task space is generally not convex, and singularities can make the joint motion unreasonable.',
@@ -683,9 +683,9 @@ window.QUIZ.push(
     question: 'Why is \\(\\mathrm{SE} (3)\\) not interpolated by \\(T_{\\text{start}} + s(T_{\\text{end}} - T_{\\text{start}})\\)?',
     options: [
       'Because the result is generally not a valid homogeneous transform (the rotation block is not in \\(\\mathrm{SO} (3)\\)).',
-      'Because matrix addition is not defined.',
-      'Because \\(\\mathrm{SE} (3)\\) is one-dimensional.',
-      'Because the translation is always zero.',
+      'Because matrix addition is not defined for \\(4\\times 4\\) matrices.',
+      'Because the translation part would follow a curved path instead of a straight line.',
+      'Because the result is always the identity matrix at \\(s = 0.5\\).',
     ],
     answer: 0,
     explanation: 'Linear interpolation of the \\(4\\times 4\\) entries violates the rotation constraints. Use a screw or decoupled path.',
@@ -701,7 +701,7 @@ window.QUIZ.push(
       '\\(s(t) = t/T\\)',
     ],
     answer: 0,
-    explanation: 'The quintic is the second option; the linear and quadratic do not satisfy both endpoint velocity constraints.',
+    explanation: 'Check \\(\\dot s(t) = 6t/T^2 - 6t^2/T^3\\): it is 0 at \\(t = 0\\) and \\(t = T\\), and \\(s(0) = 0\\), \\(s(T) = 1\\). The \\(10, -15, 6\\) polynomial is the quintic, which also makes \\(\\ddot s\\) zero at the ends. \\(t/T\\) has \\(\\dot s = 1/T\\) at both ends, and \\((t/T)^2\\) has \\(\\dot s(T) = 2/T \\ne 0\\).',
     source: 'Ch. 9.2.2.1',
   },
   {
@@ -709,9 +709,9 @@ window.QUIZ.push(
     question: 'What is the main advantage of the quintic over the cubic time scaling?',
     options: [
       'It also makes the endpoint accelerations zero, reducing the acceleration jump and jerk.',
-      'It always has a lower peak velocity.',
-      'It requires no time scaling.',
-      'It guarantees the global minimum time.',
+      'It always has a lower peak velocity than the cubic for the same duration.',
+      'It makes the endpoint velocities zero, which the cubic cannot do.',
+      'It gives the minimum possible motion time for given velocity and acceleration limits.',
     ],
     answer: 0,
     explanation: 'The quintic is smoother at the endpoints, but its peak velocity is higher.',
@@ -731,8 +731,8 @@ window.QUIZ.push(
     options: [
       'Position and velocity are continuous; acceleration is generally discontinuous.',
       'Position, velocity and acceleration are all continuous.',
-      'Only position is continuous.',
-      'None of them are continuous.',
+      'Position and acceleration are continuous; velocity is generally discontinuous.',
+      'Only position is continuous; velocity and acceleration both jump at each via point.',
     ],
     answer: 0,
     explanation: 'Cubic segments match position and velocity at the endpoints. Acceleration can jump, producing infinite jerk.',
@@ -740,12 +740,12 @@ window.QUIZ.push(
   },
   {
     id: 'Q-L8-09', lecture: 'L8', type: 'mcq', difficulty: 2,
-    question: 'Why does a common time scaling s(t) synchronize all joints in a joint-space straight-line trajectory?',
+    question: 'Why does a common time scaling \(s(t)\) synchronize all joints in a joint-space straight-line trajectory?',
     options: [
-      'Because every joint uses the same s(t) and reaches \\(s=1\\) at the same time T.',
-      'Because all joints have the same displacement.',
-      'Because the tool path is straight.',
-      'Because the Jacobian is constant.',
+      'Because every joint uses the same \(s(t)\) and reaches \\(s=1\\) at the same time \\(T\\).',
+      'Because all joints have the same displacement, so they finish at the same time.',
+      'Because each joint uses its own \(s(t)\), scaled to its own maximum velocity.',
+      'Because the tool path is a straight line, which forces the joints to move together.',
     ],
     answer: 0,
     explanation: '\\(\\theta _{i}(t) = \\theta _{i,\\text{start}} + s(t)(\\theta _{i,\\text{end}}-\\theta _{i,\\text{start}})\\). The common \\(s(T)=1\\) makes them finish together.',
@@ -782,12 +782,12 @@ window.QUIZ.push(
   },
   {
     id: 'Q-L8-14', lecture: 'L8', type: 'mcq', difficulty: 2,
-    question: 'What does segment_coefficients compute?',
+    question: 'In Assignment 3, a via-point trajectory is built from cubic segments. What does the function segment_coefficients compute?',
     options: [
       'The four coefficients of a cubic segment between two consecutive via points.',
-      'The time scaling of the whole trajectory.',
-      'The inverse kinematics of the robot.',
-      'The Jacobian at a via point.',
+      'The six coefficients of a quintic segment between two consecutive via points.',
+      'The four coefficients of one cubic polynomial for the whole trajectory through all via points.',
+      'The velocities at each via point, chosen so that acceleration is continuous.',
     ],
     answer: 0,
     explanation: 'It uses the positions and velocities at the two via points and the segment duration to compute \\(a_{0}\\ldots a_{3}\\).',
@@ -801,7 +801,7 @@ window.ORAL.push(
   {
     id: 'O-L8-01', lecture: 'L8', topic: 'Path vs trajectory', difficulty: 1, time: 60, projectLink: false,
     question: 'What is the difference between a path and a trajectory, and what is time scaling?',
-    modelAnswer: '<p>A path is a purely geometric description of the configurations the robot passes through: \\(\\theta (s)\\), with s from 0 to 1. A time scaling s(t) assigns a path parameter to each time. A trajectory is the composition \\(\\theta (s(t))\\): it specifies when each configuration is reached, including velocity and acceleration. Separating path and time scaling lets you design the geometry once and then choose a timing that respects limits.</p>',
+    modelAnswer: '<p>A path is a purely geometric description of the configurations the robot passes through: \\(\\theta (s)\\), with s from 0 to 1. A time scaling \(s(t)\) assigns a path parameter to each time. A trajectory is the composition \\(\\theta (s(t))\\): it specifies when each configuration is reached, including velocity and acceleration. Separating path and time scaling lets you design the geometry once and then choose a timing that respects limits.</p>',
     rubric: ['Path is geometric', 'Time scaling assigns timing', 'Trajectory is composition', 'Mentions velocity/acceleration', 'Mentions separation benefit'],
     followups: [
       { q: 'Write the chain-rule formulas.', a: '\\(\\dot{\\theta} = \\theta ^{\\prime}\\dot{s}\\) and \\(\\ddot{\\theta} = \\theta ^{\\prime}\\ddot{s} + \\theta ^{\\prime\\prime}\\dot{s}^{2}\\).' },
@@ -835,10 +835,10 @@ window.ORAL.push(
     id: 'O-L8-04', lecture: 'L8', topic: 'Cubic scaling', difficulty: 1, time: 60, projectLink: true,
     question: 'What is cubic time scaling, and what are its peak velocity and acceleration?',
     modelAnswer: '<p>The cubic \\(s(t) = 3(t/T)^{2} - 2(t/T)^{3}\\) satisfies \\(s(0)=0\\), \\(\\dot{s}(0)=0\\), \\(s(T)=1\\), \\(\\dot{s}(T)=0\\). Its peak velocity is \\(\\dot{s}_{\\text{max}} = 3/(2T)\\) at \\(t=T/2\\), and its peak acceleration is \\(\\ddot{s}_{\\text{max}} = 6/T^{2}\\) at the endpoints. For a joint with displacement \\(\\Delta \\theta\\), the joint velocity and acceleration are \\(\\Delta \\theta\\) times these values. The cubic is simple and smooth in position and velocity, but its acceleration jumps at the endpoints, giving infinite jerk.</p>',
-    rubric: ['Gives s(t)', 'Zero endpoint velocities', '\\(\\dot{s}_{\\text{max}} = 3/(2T)\\)', '\\(\\ddot{s}_{\\text{max}} = 6/T^{2}\\)', 'Mentions acceleration jump'],
+    rubric: ['Gives \(s(t)\)', 'Zero endpoint velocities', '\\(\\dot{s}_{\\text{max}} = 3/(2T)\\)', '\\(\\ddot{s}_{\\text{max}} = 6/T^{2}\\)', 'Mentions acceleration jump'],
     followups: [
-      { q: 'How do you find the minimum feasible T?', a: 'Require \\(T \\ge 1.5|\\Delta \\theta |/v_{\\text{limit}}\\) and \\(T \\ge \\sqrt{6|\\Delta \\theta |/a_{\\text{limit}}}\\) for each joint, and take the maximum.' },
-      { q: 'Why is the peak velocity higher than the average?', a: 'The average is 1/T, but the cubic speeds up in the middle; the peak is 1.5/T.' },
+      { q: 'How do you find the minimum feasible \\(T\\)?', a: 'Require \\(T \\ge 1.5|\\Delta \\theta |/v_{\\text{limit}}\\) and \\(T \\ge \\sqrt{6|\\Delta \\theta |/a_{\\text{limit}}}\\) for each joint, and take the maximum.' },
+      { q: 'Why is the peak velocity higher than the average?', a: 'The average is \\(1/T\\), but the cubic speeds up in the middle; the peak is \\(1.5/T\\).' },
     ],
     source: 'Ch. 9.2.2.1',
   },
@@ -846,7 +846,7 @@ window.ORAL.push(
     id: 'O-L8-05', lecture: 'L8', topic: 'Quintic scaling', difficulty: 2, time: 60, projectLink: true,
     question: 'What is quintic time scaling, and why use it instead of cubic?',
     modelAnswer: '<p>The quintic \\(s(t) = 10(t/T)^{3} - 15(t/T)^{4} + 6(t/T)^{5}\\) satisfies zero position, velocity and acceleration at both endpoints. It removes the acceleration jumps of the cubic, so the jerk is finite and the motion is smoother. The cost is a higher peak velocity, \\(15/(8T) \\approx 1.875/T\\), and a more complex polynomial. Its peak acceleration is about \\(5.7735/T^{2}\\).</p>',
-    rubric: ['Gives s(t)', 'Zero endpoint velocity and acceleration', 'Smoother than cubic', 'Higher peak velocity', 'Mentions jerk/vibration'],
+    rubric: ['Gives \(s(t)\)', 'Zero endpoint velocity and acceleration', 'Smoother than cubic', 'Higher peak velocity', 'Mentions jerk/vibration'],
     followups: [
       { q: 'Does zero endpoint acceleration mean zero jerk?', a: 'No. The quintic has a finite but nonzero jerk at the endpoints; it is continuous acceleration, not constant acceleration.' },
       { q: 'When would you choose cubic over quintic?', a: 'When the acceleration jump is acceptable and a lower peak velocity is more important.' },
@@ -859,7 +859,7 @@ window.ORAL.push(
     modelAnswer: '<p>The trapezoidal profile has three phases: constant acceleration, constant velocity and constant deceleration. It is the fastest straight-line motion for constant velocity and acceleration limits, but acceleration jumps at the phase boundaries, causing infinite jerk. The S-curve has seven phases and bounds the jerk; it reaches the same kind of motion more smoothly, at the cost of a longer or more complex profile. S-curves are preferred when vibration or wear matters.</p>',
     rubric: ['Trapezoidal: accel/coast/decel', 'Fastest for constant limits', 'Acceleration jumps', 'S-curve: seven phases, bounded jerk', 'Smoother but more complex'],
     followups: [
-      { q: 'When does a trapezoidal profile become triangular?', a: 'When the velocity v is never reached because \\(v^{2}/a \\gt 1\\); the profile is acceleration then deceleration only (bang-bang).' },
+      { q: 'When does a trapezoidal profile become triangular?', a: 'When the velocity \\(v\\) is never reached because \\(v^{2}/a \\gt 1\\); the profile is acceleration then deceleration only (bang-bang).' },
       { q: 'What is the double-S profile?', a: 'A version of the S-curve with bounded jerk in both acceleration and deceleration, covered in the supplementary book.' },
     ],
     source: 'Ch. 9.2.2.2–9.2.2.3',
@@ -878,10 +878,10 @@ window.ORAL.push(
   {
     id: 'O-L8-08', lecture: 'L8', topic: 'Synchronization', difficulty: 2, time: 60, projectLink: true,
     question: 'How do you synchronize and scale a multi-joint motion so all joints finish together without violating limits?',
-    modelAnswer: '<p>For a joint-space straight-line path, use a common s(t) for every joint: \\(\\theta _{i}(t) = \\theta _{i,\\text{start}} + s(t)(\\theta _{i,\\text{end}}-\\theta _{i,\\text{start}})\\). Because \\(s(T)=1\\) for all joints, they finish together. To respect velocity and acceleration limits, compute the minimum feasible T for each joint from the peak values of the chosen time scaling, then take the maximum over joints. The most restrictive joint sets the overall duration; the others move more slowly.</p>',
-    rubric: ['Common s(t)', 'All joints finish at T', 'Compute per-joint minimum T', 'Take maximum/most restrictive', 'Check velocity and acceleration limits'],
+    modelAnswer: '<p>For a joint-space straight-line path, use a common \(s(t)\) for every joint: \\(\\theta _{i}(t) = \\theta _{i,\\text{start}} + s(t)(\\theta _{i,\\text{end}}-\\theta _{i,\\text{start}})\\). Because \\(s(T)=1\\) for all joints, they finish together. To respect velocity and acceleration limits, compute the minimum feasible \\(T\\) for each joint from the peak values of the chosen time scaling, then take the maximum over joints. The most restrictive joint sets the overall duration; the others move more slowly.</p>',
+    rubric: ['Common \(s(t)\)', 'All joints finish at \\(T\\)', 'Compute per-joint minimum \\(T\\)', 'Take maximum/most restrictive', 'Check velocity and acceleration limits'],
     followups: [
-      { q: 'What if a joint has zero displacement?', a: 'Its required velocity and acceleration are zero, so it does not constrain T; exclude it from the max.' },
+      { q: 'What if a joint has zero displacement?', a: 'Its required velocity and acceleration are zero, so it does not constrain \\(T\\); exclude it from the max.' },
       { q: 'Does synchronization guarantee a good task-space path?', a: 'No. It only guarantees joint timing. The tool path is whatever the joint-space line produces, which may be curved.' },
     ],
     source: 'Ch. 9.2.2; Exercise',

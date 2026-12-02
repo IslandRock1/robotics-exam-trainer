@@ -5,72 +5,9 @@
    correct answer. */
 window.QUIZ_OPTION_REWRITES = window.QUIZ_OPTION_REWRITES || {};
 Object.assign(window.QUIZ_OPTION_REWRITES, {
-  'Q-L5-01': {
-    options: [
-      'The matrix of partial derivatives that maps joint rates to end-effector twist.',
-      'The matrix of joint torques that balances the end-effector wrench at equilibrium.',
-      'The matrix of link masses and inertias used in the rigid-body dynamics.',
-      'The matrix of Euler-angle rates that maps orientation coordinates to angular velocity.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-03': {
-    options: [
-      'Multiply by the adjoint of the current end-effector pose: J_s = Ad_{T_sb}J_b.',
-      'Multiply by the adjoint of the robot’s zero-configuration pose: J_s = Ad_M J_b.',
-      'Multiply by the inverse transpose of the current pose: J_s = Ad_{T_bs}⁻ᵀJ_b.',
-      'Multiply by the rotation block of the current pose: J_s = R J_b Rᵀ.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-04': {
-    options: [
-      'The end-effector wrenches achievable with unit joint torque; long axes are strong directions.',
-      'The end-effector twists achievable with unit joint velocity; long axes are fast motion directions.',
-      'The joint torques required for a unit end-effector force; long axes are weak directions.',
-      'The joint velocities required for a unit end-effector twist; long axes are slow directions.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-05': {
-    options: [
-      'The end-effector twists achievable with unit joint velocity; long axes are fast directions.',
-      'The end-effector wrenches achievable with unit joint torque; long axes are strong directions.',
-      'The joint torques required for a unit end-effector force; long axes are weak directions.',
-      'The joint velocities required for a unit end-effector twist; long axes are slow directions.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-06': {
-    options: [
-      'Velocity from A = JJᵀ with axes √λ; force from A⁻¹ with reciprocal axes 1/√λ.',
-      'Velocity from A = JᵀJ with axes λ; force from A⁻¹ with the same axes λ.',
-      'Velocity from A = JJᵀ with axes λ²; force from A⁻¹ with reciprocal axes 1/λ².',
-      'Velocity from A = (JJᵀ)⁻¹ with axes 1/√λ; force from JJᵀ with axes √λ.',
-    ],
-    answer: 0,
-  },
-  'Q-L5-07': {
-    options: [
-      'Check whether rank J drops below its maximum; for square J, check det J = 0.',
-      'Check whether trace J is zero; for square J, check that all principal minors vanish.',
-      'Check whether the diagonal entries vanish; for square J, check that det J is positive.',
-      'Check whether the mass matrix is singular; for square J, check that J is positive definite.',
-    ],
-    answer: 0,
-  },
   /* Q-L5-08 and Q-L5-10 are intentionally not rewritten: newdaynewslay
      replaced those questions and their options with a clearer version.
      Q-L5-09 and Q-L5-11 were merged into those two and no longer exist. */
-  'Q-L5-12': {
-    options: [
-      'Kinematic/configuration singularities and representational/mathematical singularities.',
-      'Mechanical/joint-limit singularities and electrical/actuator-saturation singularities.',
-      'Static/equilibrium singularities and dynamic/inertial singularities of the mechanism.',
-      'Forward/position singularities and inverse/orientation singularities of the mechanism.',
-    ],
-    answer: 0,
-  },
   'Q-L5-13': {
     options: [
       'The Jacobian loses rank, a motion direction is lost, and J⁻¹ fails with huge rates near it.',
@@ -152,51 +89,6 @@ Object.assign(window.QUIZ_OPTION_REWRITES, {
     ],
     answer: 1,
   },
-  'Q-L6-01': {
-    options: [
-      'Finding the design point that minimizes or maximizes an objective under constraints.',
-      'Solving a system of linear equations that has no objective and no inequality constraints.',
-      'Measuring the force and torque at a joint and converting them to motor currents.',
-      'Converting Euler angles to quaternions and then to a rotation matrix.',
-    ],
-    answer: 0,
-  },
-  'Q-L6-02': {
-    options: [
-      'Local: lowest in a neighbourhood. Global: lowest everywhere feasible. Saddle: stationary but neither.',
-      'Local: lowest in the feasible set. Global: lowest in a neighbourhood. Saddle: always a maximum.',
-      'Local: lowest on the boundary. Global: lowest in a neighbourhood. Saddle: any nonzero-gradient point.',
-      'Local: lowest in a neighbourhood. Global: lowest on the boundary. Saddle: always a minimum.',
-    ],
-    answer: 0,
-  },
-  'Q-L6-03': {
-    options: [
-      'GD steps along −∇f with a step length; NR linearizes and jumps to zero with J⁻¹.',
-      'GD steps along −∇f with a step length; NR measures curvature and jumps with the Hessian.',
-      'GD linearizes g and jumps to its zero; NR steps along −∇f with a step length.',
-      'GD uses the Hessian and a step length; NR uses only the function value and no derivative.',
-    ],
-    answer: 0,
-  },
-  'Q-L6-04': {
-    options: [
-      'It gives the steepest-ascent direction, so GD steps along its negative.',
-      'It gives the direction of steepest descent, so GD steps along it directly.',
-      'It gives the curvature in each direction, so GD divides the step by it.',
-      'It gives the exact minimizer, so GD reaches the solution in a single step.',
-    ],
-    answer: 0,
-  },
-  'Q-L6-05': {
-    options: [
-      'To linearize the error and solve JΔx = −e, using J⁻¹ or the pseudoinverse.',
-      'To choose the step length γ by comparing the error with the gradient norm.',
-      'To compute the function value at the root from the current linear model.',
-      'To guarantee global convergence by bounding the second derivative of the error.',
-    ],
-    answer: 0,
-  },
   'Q-L6-06': {
     options: [
       'A local minimum, because the Hessian has at least one positive eigenvalue.',
@@ -205,51 +97,6 @@ Object.assign(window.QUIZ_OPTION_REWRITES, {
       'A global minimum, because the gradient is zero at the point.',
     ],
     answer: 2,
-  },
-  'Q-L6-07': {
-    options: [
-      'Forward difference, because it uses one evaluation and has error O(h).',
-      'Backward difference, because it uses one evaluation and has truncation error O(h²).',
-      'Central difference, because it cancels the O(h) term and has error O(h²).',
-      'All three have the same order, because they use the same step h.',
-    ],
-    answer: 2,
-  },
-  'Q-L6-08': {
-    options: [
-      'Because the tangent may point away from the root or the slope may vanish.',
-      'Because the function is linear everywhere, so the tangent never crosses zero.',
-      'Because the Jacobian is always singular, so the step direction is undefined.',
-      'Because NR requires a positive definite Hessian, which a bad seed destroys.',
-    ],
-    answer: 0,
-  },
-  'Q-L6-09': {
-    options: [
-      'It diverges, with the error growing on each successive iteration.',
-      'It converges faster, with the error shrinking on each iteration.',
-      'It oscillates with constant error, never growing or shrinking.',
-      'It finds the global minimum exactly in a single iteration of the method.',
-    ],
-    answer: 0,
-  },
-  'Q-L6-10': {
-    options: [
-      'It gives the minimum-norm or least-squares step, so the iteration stays defined.',
-      'It squares the Jacobian, so that the usual inverse can be applied to the product JᵀJ.',
-      'It guarantees that the error reaches zero even for an unreachable target.',
-      'It computes the Hessian so that a Newton minimization step can be taken.',
-    ],
-    answer: 0,
-  },
-  'Q-L6-14': {
-    options: [
-      'Because the force–position map is a black box, so its Jacobian is estimated.',
-      'Because the force–position map is linear, so its Jacobian is constant and known.',
-      'Because the force sensor already provides the Jacobian, so no perturbation is needed.',
-      'Because the force is independent of position, so the Jacobian is the identity.',
-    ],
-    answer: 0,
   },
   'Q-L6-19': {
     options: [
@@ -320,114 +167,6 @@ Object.assign(window.QUIZ_OPTION_REWRITES, {
       'Because the Jacobian is symmetric, so only half of its columns need to be estimated.',
       'Because one perturbation moves every input, so a single experiment gives all columns.',
       'Because the Jacobian is constant, so a single perturbation at the origin gives every column.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-01': {
-    options: [
-      'Analytic uses closed-form geometry; numerical iterates from a seed using the Jacobian.',
-      'Analytic iterates from a seed using the Jacobian; numerical solves in closed form from geometry.',
-      'Analytic works only for redundant robots; numerical works only for non-redundant 6R arms.',
-      'Analytic needs a seed and may converge locally; numerical is exact and robot-specific.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-02': {
-    options: [
-      'Yes for special geometry such as a spherical wrist; a general 6R has up to 16 solutions.',
-      'No, because a general 6R arm can never be solved analytically, so only numerical IK applies.',
-      'Yes, because every 6R arm shares the same simple closed form that gives all 16 solutions.',
-      'Only if the arm has more than six joints, so that the extra joints remove the complexity.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-03': {
-    options: [
-      'When J is non-square or singular, to obtain a minimum-norm or least-squares step.',
-      'Only when J is square and invertible, to replace the ordinary inverse exactly in every case.',
-      'Only in forward kinematics, to map joint positions to the end-effector pose.',
-      'Only when the robot has more joints than task coordinates, so the Jacobian is wide.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-04': {
-    options: [
-      'Up to two, corresponding to the elbow-up and elbow-down branches.',
-      'Exactly one, because the law of cosines gives only a single angle value.',
-      'Up to four, from the two shoulder and two elbow branches.',
-      'Infinitely many, because a planar arm is always redundant.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-05': {
-    options: [
-      'The first three joints position the wrist centre; the last three orient the tool.',
-      'The first three joints orient the tool; the last three position the wrist centre.',
-      'All six joints are solved together as one linear system in the joint angles.',
-      'The wrist centre is chosen first, and all six joints follow from a single atan2.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-06': {
-    options: [
-      'V_b = log(T_sb⁻¹T_sd); θ ← θ + J_b†V_b',
-      'V_b = T_sd − T_sb; θ ← θ + J_b V_b',
-      'V_b = log(T_sd T_sb⁻¹); θ ← θ + J_b V_b',
-      'V_b = T_sb T_sd⁻¹; θ ← θ + J_b⁻¹V_b',
-    ],
-    answer: 0,
-  },
-  'Q-L7-07': {
-    options: [
-      'The Euclidean norm of the joint change, that is, ‖Δθ‖.',
-      'The end-effector error, ‖e‖, rather than the joint change.',
-      'The number of joints that move, rather than their amplitudes.',
-      'The joint torques, weighted by the mass matrix of the arm.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-08': {
-    options: [
-      'Self-motion: changing internal configuration while the tool pose stays fixed.',
-      'Extra end-effector motion: moving the tool without changing the joint angles.',
-      'Singularity avoidance: making the Jacobian square by deleting a row.',
-      'Joint-limit removal: allowing every joint to exceed its physical range.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-09': {
-    options: [
-      'Because it may violate limits or collide; the solver enforces only the pose equation.',
-      'Because numerical solutions are always wrong whenever the target is reachable by the arm.',
-      'Because IK is not needed for robots that already have forward kinematics.',
-      'Because forward kinematics is not unique, so the pose cannot be checked.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-10': {
-    options: [
-      'T_sf = T_st T_ft⁻¹, because the tool pose is T_st = T_sf T_ft.',
-      'T_sf = T_st T_ft, because the offset is applied on the left.',
-      'T_sf = T_ft T_st, because the tool frame is the fixed frame.',
-      'T_sf = T_st⁻¹ T_ft, because the desired pose must be inverted first.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-13': {
-    options: [
-      'It is likely in the same basin, so the new solution is close and converges quickly.',
-      'It guarantees the global optimum, so the solver cannot converge to any other branch.',
-      'It removes the need for a Jacobian, because the seed already determines the step.',
-      'It makes the Jacobian square, so the ordinary inverse can be used instead.',
-    ],
-    answer: 0,
-  },
-  'Q-L7-14': {
-    options: [
-      'Always, because that geometry allows position and orientation decoupling.',
-      'Never, because only numerical IK works for arms with a spherical wrist.',
-      'Only if it has seven joints, so that one joint can resolve the redundancy.',
-      'Only if the tool offset is zero, so that the wrist centre equals the tool point.',
     ],
     answer: 0,
   },
@@ -503,60 +242,6 @@ Object.assign(window.QUIZ_OPTION_REWRITES, {
     ],
     answer: 0,
   },
-  'Q-L8-01': {
-    options: [
-      'A path is geometric; a trajectory adds a time scaling to the path.',
-      'A path includes timing; a trajectory is purely geometric and has no timing.',
-      'A path and a trajectory are the same thing, differing only in notation.',
-      'A trajectory is only for the end-effector; a path is only for the joints.',
-    ],
-    answer: 0,
-  },
-  'Q-L8-02': {
-    options: [
-      'A straight line in joint space, because joint limits form a convex box.',
-      'A screw path in SE(3), because it uses one constant screw axis.',
-      'A decoupled task-space path with linear position and screw orientation.',
-      'A circular path in task space, because a circle stays inside the workspace.',
-    ],
-    answer: 0,
-  },
-  'Q-L8-03': {
-    options: [
-      'Because it may leave the workspace or pass a singularity, requiring huge joint rates.',
-      'Because a robot cannot move its tool in a straight line under any circumstances at all.',
-      'Because a straight task-space line always maps to a straight joint-space line.',
-      'Because joint limits form a convex box, so a straight task line is always feasible.',
-    ],
-    answer: 0,
-  },
-  'Q-L8-04': {
-    options: [
-      'Because the result is generally not in SE(3), since R is not in SO(3).',
-      'Because matrix addition is not defined for 4×4 matrices with a rotation block.',
-      'Because SE(3) is a vector space, so the average of two poses is another pose.',
-      'Because the translation is always zero, so only the rotation block changes.',
-    ],
-    answer: 0,
-  },
-  'Q-L8-05': {
-    options: [
-      's(t) = 3(t/T)² − 2(t/T)³, with zero endpoint velocities',
-      's(t) = 10(t/T)³ − 15(t/T)⁴ + 6(t/T)⁵, with zero endpoint accelerations',
-      's(t) = 2(t/T)³ − 3(t/T)², with zero endpoint velocities',
-      's(t) = 3(t/T) − 2(t/T)³, with zero endpoint velocities',
-    ],
-    answer: 0,
-  },
-  'Q-L8-06': {
-    options: [
-      'It makes endpoint accelerations zero, reducing acceleration jumps and jerk.',
-      'It always has a lower peak velocity, so the motion is faster for the same T.',
-      'It removes the acceleration discontinuity without changing the peak velocity.',
-      'It guarantees the global minimum time for any velocity and acceleration limits.',
-    ],
-    answer: 0,
-  },
   'Q-L8-07': {
     options: [
       'Cubic polynomial, because it reaches the target without exceeding the limits.',
@@ -566,24 +251,6 @@ Object.assign(window.QUIZ_OPTION_REWRITES, {
     ],
     answer: 2,
   },
-  'Q-L8-08': {
-    options: [
-      'Position and velocity are continuous; acceleration is discontinuous.',
-      'Position, velocity and acceleration are all continuous across every via point.',
-      'Only position is continuous; velocity and acceleration both jump at via points.',
-      'None of them is continuous, because each segment is fitted independently.',
-    ],
-    answer: 0,
-  },
-  'Q-L8-09': {
-    options: [
-      'Because every joint uses the same s(t) and reaches s = 1 at time T.',
-      'Because all joints have the same displacement, so they need the same time.',
-      'Because the tool path is straight, so all joints travel equal distances.',
-      'Because the Jacobian is constant along the path, so joint rates are equal.',
-    ],
-    answer: 0,
-  },
   'Q-L8-10': {
     options: [
       'A screw path, which follows one constant screw axis in SE(3).',
@@ -592,15 +259,6 @@ Object.assign(window.QUIZ_OPTION_REWRITES, {
       'A trapezoidal path, which uses a constant acceleration and velocity.',
     ],
     answer: 1,
-  },
-  'Q-L8-14': {
-    options: [
-      'The coefficients of a cubic segment between two consecutive via points.',
-      'The time scaling of the whole trajectory from its start to its final time.',
-      'The inverse kinematics of the robot at each via point along the path.',
-      'The Jacobian of the robot evaluated at each via point along the path.',
-    ],
-    answer: 0,
   },
   'Q-L8-20': {
     options: [

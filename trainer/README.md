@@ -8,13 +8,14 @@ It follows the same structure as the Cybernetics trainer:
 - **Arena** — optional leaderboard with XP, levels, badges, daily quests and titles.
 - **Study** — SM-2 spaced-repetition flashcards with keyboard grading.
 - **Quiz** — multiple-choice and calculation questions with explanations.
-- **Oral exam** — timed questions, model answers, rubrics and follow-ups.
+- **Mock oral** — timed mock oral exam questions, model answers, rubrics and follow-ups.
 - **Reference** — full lecture notes, key takeaways, formulas and cheat sheets.
-- **3D Lab** — interactive KR6, UR3e, LBR Med and planar arms with screw axes,
-  velocity/force ellipsoids and statics demos.
+- **Simulation Lab** — interactive KR6, UR3e, LBR Med and planar arms with screw axes,
+  velocity/force ellipsoids, statics, Newton–Raphson IK, all IK solutions and
+  B-spline trajectory demos.
 - **Progress** — weak spots, recent sessions, import/export and reset.
 
-## Math, saving and the 3D Lab
+## Math, saving and the Simulation Lab
 
 - **Math:** content uses LaTeX delimiters (`\( … \)` / `\[ … \]`). KaTeX
   0.16.11 and its auto-render extension are in `vendor/` (MIT) and are inlined
@@ -26,7 +27,7 @@ It follows the same structure as the Cybernetics trainer:
   `robotics_trainer_v1_snapshots` keeps 14 daily snapshots, and IndexedDB
   (`robotics-trainer`) holds a mirror plus an optional file handle. Old exports
   still import.
-- **3D Lab:** `lab.js` is self-contained and exposes `window.LAB`; the app
+- **Simulation Lab:** `lab.js` is self-contained and exposes `window.LAB`; the app
   mounts it for the `#lab` route.
 
 ## Credits
