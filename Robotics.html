@@ -16319,7 +16319,7 @@ function takeSnapshot(json, force) {
 /* ---- unfinished sessions ---- */
 function saveLive() {
   const live = { route: currentRoute, t: now() };
-  if (session) live.session = { ...session, relearned: Array.from(session.relearned || []) };
+  if (session) live.session = { ...session, relearned: Array.from(session.relearned || []), ahead: Array.from(session.ahead || []) };
   // Store the prepared questions (not just ids) so shuffled options and numeric
   // variants survive a reload exactly as the learner saw them.
   if (quiz) live.quiz = { ...quiz, questions: quiz.questions };
@@ -16334,7 +16334,7 @@ function restoreLive() {
   let restored = false;
   try {
     if (live.session && Array.isArray(live.session.queue)) {
-      session = { ...live.session, relearned: new Set(live.session.relearned || []) };
+      session = { ...live.session, relearned: new Set(live.session.relearned || []), ahead: new Set(live.session.ahead || []) };
       restored = restored || session.index < session.queue.length;
     }
     const qById = Object.fromEntries(DB.quiz.map(q => [q.id, q]));
@@ -16667,10 +16667,11 @@ function computeNext(s, grade, t = now()) {
   return n;
 }
 
-function gradeCard(id, grade) {
+function gradeCard(id, grade, opts = {}) {
   const wasNew = !store.srs[id];
   const s = store.srs[id] || { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 };
-  store.srs[id] = computeNext(s, grade);
+  // keepSchedule: practice-ahead pass — leave the spaced-repetition schedule alone
+  if (!opts.keepSchedule) store.srs[id] = computeNext(s, grade);
   store.stats.reviews++;
   if (grade > 0) store.stats.correct++;
   const dk = dayKey();
@@ -16695,6 +16696,8 @@ function updateStreak() {
 }
 
 function previewLabel(id, grade) {
+  // practice-ahead passes keep the card's existing schedule
+  if (grade > 0 && session && session.ahead && session.ahead.has(id)) return 'schedule kept';
   const s = store.srs[id] || { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 };
   const n = computeNext(s, grade);
   if (grade === 0) return '10 min';
@@ -16761,22 +16764,28 @@ function buildSession(opts = {}) {
   const pool = DB.cards.filter(c => !filter || filter.includes(c.lecture));
   const due = pool.filter(c => isDue(c.id)).sort((a, b) => srsOf(a.id).due - srsOf(b.id));
   const fresh = interleaveByLecture(pool.filter(c => isNew(c.id)));
+  // Learned cards scheduled for later. They top the session up so studying
+  // never dead-ends when everything is already learned; practicing them
+  // early does not push their due date out (only Again reschedules them).
+  const aheadPool = pool.filter(c => !isNew(c.id) && !isDue(c.id)).sort((a, b) => srsOf(a.id).due - srsOf(b.id));
   const maxNew = opts.newLimit ?? store.settings.newPerDay;
   const maxReview = opts.reviewLimit ?? store.settings.reviewPerDay;
   const dueSel = due.slice(0, maxReview);
   const newSel = fresh.slice(0, maxNew);
-  const queue = interleave(dueSel, newSel).map(c => c.id);
-  return { queue, index: 0, revealed: false, numericChecked: false, results: [], relearned: new Set(), started: now(), lectures: filter, cardStart: now(), newLimit: maxNew, reviewLimit: maxReview };
+  const aheadSel = aheadPool.slice(0, Math.max(0, maxReview - dueSel.length));
+  const queue = interleave(dueSel, newSel).concat(aheadSel).map(c => c.id);
+  return { queue, index: 0, revealed: false, numericChecked: false, results: [], relearned: new Set(), ahead: new Set(aheadSel.map(c => c.id)), started: now(), lectures: filter, cardStart: now(), newLimit: maxNew, reviewLimit: maxReview };
 }
 
 function startStudy(opts = {}) {
   session = buildSession(opts);
   if (!session.queue.length) {
     session = null;
-    toast('Nothing due in that selection. Try new cards or a quiz.');
+    toast('No flashcards in that selection.');
     render();
     return;
   }
+  if (session.queue.length === session.ahead.size) toast('Nothing due — practising learned cards early. Passes keep their schedule.');
   session.sid = beginSessionRecord('study', { lectures: session.lectures || null, settings: { newPerDay: session.newLimit, reviewPerDay: session.reviewLimit }, planned: session.queue.length });
   navigate('study');
 }
@@ -16995,15 +17004,17 @@ function studySetupView() {
   const pool = DB.cards.filter(c => !sel || !sel.length || sel.includes(c.lecture));
   const due = pool.filter(c => isDue(c.id)).length;
   const fresh = pool.filter(c => isNew(c.id)).length;
+  const learned = pool.length - due - fresh;
   const newLimit = studySetup.newLimit ?? store.settings.newPerDay;
   const reviewLimit = studySetup.reviewLimit ?? store.settings.reviewPerDay;
 
   return `<div class="study-shell stack">
     <section class="panel pad-lg">
       <div class="panel-head"><div><h1 style="margin:0">Flashcards</h1><div class="panel-sub">Retrieval practice with SM-2 spaced repetition. Grade yourself honestly; the schedule does the rest.</div></div></div>
-      <div class="grid grid-3" style="margin-bottom:1rem">
+      <div class="grid grid-4" style="margin-bottom:1rem">
         <div class="stat accent"><div class="k">${due}</div><div class="l">Due in selection</div></div>
         <div class="stat"><div class="k">${fresh}</div><div class="l">New in selection</div></div>
+        <div class="stat"><div class="k">${learned}</div><div class="l">Learned, not due</div></div>
         <div class="stat good"><div class="k">${store.stats.streak.current || 0}</div><div class="l">Day streak</div></div>
       </div>
       <h3>Lecture filter</h3>
@@ -17013,7 +17024,7 @@ function studySetupView() {
         <div class="field"><label for="reviewLimit">Review cards this session</label><input id="reviewLimit" type="number" min="0" max="500" value="${reviewLimit}"></div>
       </div>
       <button class="btn btn-primary btn-lg btn-block" data-action="start-study-filtered">Start session</button>
-      <p class="hint center" style="margin-top:.6rem">Keyboard: <span class="kbd">Space</span> reveal · <span class="kbd">1</span>–<span class="kbd">4</span> grade</p>
+      <p class="hint center" style="margin-top:.6rem">${due + fresh ? 'When due and new cards run out, the session continues with learned cards — passes keep their schedule, Again reschedules.' : 'Nothing due or new right now — the session will practice your learned cards early. Passes keep their schedule, Again reschedules.'}<br>Keyboard: <span class="kbd">Space</span> reveal · <span class="kbd">1</span>–<span class="kbd">4</span> grade</p>
     </section>
   </div>`;
 }
@@ -17083,7 +17094,7 @@ function viewStudy() {
       ${body}
       ${actions}
     </div>
-    <p class="hint center" style="margin-top:.8rem">${he ? `Looking back: you graded this card <strong>${GRADE_LABELS.card[he.grade]}</strong>. Press another grade to change it, or Next → to go on.` : session.relearned.has(card.id) ? 'Relearning — this card will return once more.' : 'Answer out loud before revealing. That is what the oral exam asks for.'}</p>
+    <p class="hint center" style="margin-top:.8rem">${he ? `Looking back: you graded this card <strong>${GRADE_LABELS.card[he.grade]}</strong>. Press another grade to change it, or Next → to go on.` : session.relearned.has(card.id) ? 'Relearning — this card will return once more.' : session.ahead && session.ahead.has(card.id) ? 'Practice ahead — not due yet. Passing keeps its schedule; Again reschedules it.' : 'Answer out loud before revealing. That is what the oral exam asks for.'}</p>
   </div>`;
 }
 
@@ -17130,10 +17141,18 @@ function regrade(grade) {
   if ((grade > 0) !== (old > 0)) store.stats.correct += grade > 0 ? 1 : -1;
   if (he.resIdx != null && he.resIdx < session.results.length) session.results[he.resIdx] = grade;
   if (he.logEntry) { he.logEntry.grade = grade; he.logEntry.label = GRADE_LABELS.card[grade]; he.logEntry.regradedFrom = old; }
-  // replay this card's grades from this point on
-  let st0 = he.srs ? { ...he.srs } : { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 };
-  for (let i = k; i < H.length; i++) if (H[i].id === he.id) { H[i].srs = i === k ? he.srs : { ...st0 }; st0 = computeNext(st0, H[i].grade); }
-  store.srs[he.id] = st0;
+  // Practice-ahead cards keep their schedule on passes; switching to Again
+  // opts them back into normal scheduling.
+  const aheadCard = !!(session.ahead && session.ahead.has(he.id));
+  if (aheadCard && grade === 0) session.ahead.delete(he.id);
+  if (aheadCard && old > 0 && grade > 0) {
+    // pass → pass on a practice card: schedule stays untouched
+  } else {
+    // replay this card's grades from this point on
+    let st0 = he.srs ? { ...he.srs } : { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 };
+    for (let i = k; i < H.length; i++) if (H[i].id === he.id) { H[i].srs = i === k ? he.srs : { ...st0 }; st0 = computeNext(st0, H[i].grade); }
+    store.srs[he.id] = st0;
+  }
   // the extra in-session repeat follows the Again grade
   const later = () => session.queue.lastIndexOf(he.id) >= session.index;
   if (old === 0 && he.relearn && later()) { session.queue.splice(session.queue.lastIndexOf(he.id), 1); session.relearned.delete(he.id); he.relearn = false; }
@@ -17177,7 +17196,12 @@ function doGrade(grade) {
   const card = cardById[id] || {};
   const rub = $$('input[id^="rub-"]');
   const before = store.srs[id] ? { ...store.srs[id] } : null;
-  const after = computeNext(before || { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 }, grade);
+  // Practice-ahead cards: a pass keeps the existing schedule; Again opts the
+  // card back into normal scheduling (and it returns once more this session).
+  const aheadCard = !!(session.ahead && session.ahead.has(id));
+  const practicePass = aheadCard && grade > 0;
+  if (aheadCard && grade === 0) session.ahead.delete(id);
+  const after = practicePass ? before : computeNext(before || { ease: 2.5, interval: 0, reps: 0, lapses: 0, due: 0, last: 0 }, grade);
   const entry = {
     kind: 'card', sid: session.sid || null, id, lecture: card.lecture, type: card.type,
     grade, label: GRADE_LABELS.card[grade], isNew: !before, repeat: session.relearned.has(id),
@@ -17186,13 +17210,14 @@ function doGrade(grade) {
   };
   if (card.type === 'numeric' && session.numericChecked) { entry.answer = session.numericGiven; entry.correct = !!session.numericCorrect; }
   if (rub.length) { entry.rubricTicked = rub.map((x, i) => x.checked ? i : -1).filter(i => i >= 0); entry.rubricTotal = rub.length; }
+  if (practicePass) entry.practice = true;
   if (!Array.isArray(session.history)) session.history = [];
   session.history.push({ id, grade, resIdx: session.results.length,
     relearn: grade === 0 && !session.relearned.has(id), numericChecked: !!session.numericChecked, numericCorrect: session.numericCorrect, numericGiven: session.numericGiven });
   if (session.history.length > 100) session.history.shift();
   logEvent(entry);
   session.history[session.history.length - 1].logEntry = store.log[store.log.length - 1];
-  gradeCard(id, grade);
+  gradeCard(id, grade, { keepSchedule: practicePass });
   session.results.push(grade);
   if (grade === 0 && !session.relearned.has(id)) {
     session.relearned.add(id);
@@ -17970,7 +17995,7 @@ document.addEventListener('click', (e) => {
     case 'study-weak': {
       const weak = DB.cards.filter(c => (srsOf(c.id) || {}).lapses > 0).map(c => c.id);
       if (!weak.length) { toast('No weak cards yet.'); break; }
-      session = { queue: weak, index: 0, revealed: false, numericChecked: false, results: [], relearned: new Set(), started: now(), lectures: null, cardStart: now() };
+      session = { queue: weak, index: 0, revealed: false, numericChecked: false, results: [], relearned: new Set(), ahead: new Set(), started: now(), lectures: null, cardStart: now() };
       session.sid = beginSessionRecord('study', { lectures: null, mode: 'weak-cards', planned: weak.length });
       navigate('study');
       break;
